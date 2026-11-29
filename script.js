@@ -31,8 +31,8 @@ updateClock();
  */
 
 
-function speak(text) {
 
+function speak(text) {
     if (!("speechSynthesis" in window)) {
         responseText.textContent =
             "Speech system unavailable.";
@@ -40,7 +40,6 @@ function speak(text) {
     }
 
     const synth = window.speechSynthesis;
-
     synth.cancel();
 
     const speech =
@@ -48,13 +47,11 @@ function speak(text) {
 
     const voices = synth.getVoices();
 
-    const jarvisVoice =
-        voices.find(v =>
-            v.lang === "en-GB" &&
-            /male|daniel|george/i.test(v.name) &&
-            !/female/i.test(v.name)
-        ) ||
-        voices.find(v => v.lang === "en-GB");
+    const jarvisVoice = voices.find(v =>
+        v.lang === "en-GB" &&
+        /male|daniel|george|ryan|arthur/i.test(v.name) &&
+        !/female/i.test(v.name)
+    );
 
     if (jarvisVoice) {
         speech.voice = jarvisVoice;
@@ -62,12 +59,12 @@ function speak(text) {
 
     speech.lang = "en-GB";
     speech.rate = 0.85;
-    speech.pitch = 0.75;
+    speech.pitch = 0.65;
     speech.volume = 1;
 
     speech.onerror = function(event) {
-        if (event.error === "interrupted" ||
-            event.error === "canceled") return;
+        if (event.error === "canceled" ||
+            event.error === "interrupted") return;
 
         responseText.textContent =
             "Audio error: " + event.error;
