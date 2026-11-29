@@ -117,7 +117,7 @@ const SpeechRecognition =
     window.webkitSpeechRecognition;
 
 micBtn.addEventListener("click", function() {
-
+alert("Microphone button working!");
     if (!isActive) {
         speak("Please activate the system first, Sir.");
         return;
