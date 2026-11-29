@@ -146,3 +146,19 @@ footer {
     letter-spacing: 2px;
     line-height: 2;
 }
+
+#micBtn:disabled {
+    background: #003344;
+    color: #ffffff;
+    animation: listening 1s infinite alternate;
+}
+
+@keyframes listening {
+    from {
+        box-shadow: 0 0 10px #00cfff;
+    }
+
+    to {
+        box-shadow: 0 0 30px #00cfff;
+    }
+}

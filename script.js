@@ -108,7 +108,8 @@ function activateJarvis() {
     }
 }
 
- // JARVIS VOICE COMMAND
+ 
+// JARVIS VOICE COMMAND V1.2
 
 const micBtn = document.getElementById("micBtn");
 
@@ -117,50 +118,77 @@ const SpeechRecognition =
     window.webkitSpeechRecognition;
 
 micBtn.addEventListener("click", function() {
-alert("Microphone button working!");
+
     if (!isActive) {
-        speak("Please activate the system first, Sir.");
+        responseText.textContent =
+            "Please activate JARVIS first.";
         return;
     }
 
     if (!SpeechRecognition) {
         responseText.textContent =
-            "Microphone system unavailable.";
+            "Speech recognition unavailable.";
         return;
     }
 
-    const recognition = new SpeechRecognition();
+    try {
+        window.speechSynthesis?.cancel();
 
-    recognition.lang = "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
+        const recognition = new SpeechRecognition();
 
-    recognition.onstart = function() {
-        responseText.textContent = "Listening, Sir...";
-        micBtn.textContent = "LISTENING...";
-    };
+        recognition.lang = "en-US";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
 
-    /** @param {any} event */
-recognition.onresult = function(event) {
+        micBtn.disabled = true;
 
-        const command =
-            event.results[0][0].transcript.toLowerCase();
-
-        processCommand(command);
-    };
-
-    /** @param {any} event */
-recognition.onerror = function(event) {
         responseText.textContent =
-            "Microphone error: " + event.error;
-    };
+            "Starting microphone...";
 
-    recognition.onend = function() {
-        micBtn.textContent = "🎙 VOICE COMMAND";
-    };
+        recognition.onstart = function() {
+            micBtn.textContent = "LISTENING...";
+            responseText.textContent =
+                "Listening, Sir...";
+        };
 
-    recognition.start();
+        /** @param {any} event */
+        recognition.onresult = function(event) {
+            const command =
+                event.results[0][0].transcript
+                .toLowerCase();
+
+            if (isActive) {
+                processCommand(command);
+            }
+        };
+
+        /** @param {any} event */
+        recognition.onerror = function(event) {
+            responseText.textContent =
+                "Microphone error: " + event.error;
+        };
+
+        recognition.onend = function() {
+            micBtn.disabled = false;
+            micBtn.textContent = "VOICE COMMAND";
+
+            if (responseText.textContent ===
+                "Listening, Sir...") {
+                responseText.textContent =
+                    "No command detected. Try again.";
+            }
+        };
+
+        recognition.start();
+
+    } catch (error) {
+        micBtn.disabled = false;
+        responseText.textContent =
+            "System error: " + String(error);
+    }
 });
+
 
 /** @param {string} command */
 function processCommand(command) {
