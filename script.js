@@ -107,3 +107,99 @@ function activateJarvis() {
         speak("Until next time, Sir.");
     }
 }
+
+ // JARVIS VOICE COMMAND
+
+const micBtn = document.getElementById("micBtn");
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+micBtn.addEventListener("click", function() {
+
+    if (!isActive) {
+        speak("Please activate the system first, Sir.");
+        return;
+    }
+
+    if (!SpeechRecognition) {
+        responseText.textContent =
+            "Microphone system unavailable.";
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = function() {
+        responseText.textContent = "Listening, Sir...";
+        micBtn.textContent = "LISTENING...";
+    };
+
+    /** @param {any} event */
+recognition.onresult = function(event) {
+
+        const command =
+            event.results[0][0].transcript.toLowerCase();
+
+        processCommand(command);
+    };
+
+    /** @param {any} event */
+recognition.onerror = function(event) {
+        responseText.textContent =
+            "Microphone error: " + event.error;
+    };
+
+    recognition.onend = function() {
+        micBtn.textContent = "🎙 VOICE COMMAND";
+    };
+
+    recognition.start();
+});
+
+/** @param {string} command */
+function processCommand(command) {
+
+    let answer;
+
+    if (command.includes("hello")) {
+        answer = "Hello, Sir. How may I assist you?";
+    }
+
+    else if (command.includes("time")) {
+        answer = "The current time is " +
+            new Date().toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit"
+            }) + ", Sir.";
+    }
+
+    else if (command.includes("who are you")) {
+        answer = "I am JARVIS, your personal AI assistant, Sir.";
+    }
+
+    else if (command.includes("how are you")) {
+        answer = "All systems are functioning perfectly, Sir.";
+    }
+
+    else if (command.includes("thank you")) {
+        answer = "Always a pleasure, Sir.";
+    }
+
+    else if (command.includes("shutdown")) {
+        if (isActive) activateJarvis();
+        return;
+    }
+
+    else {
+        answer = "I am sorry, Sir. I do not recognize that command.";
+    }
+
+    responseText.textContent = answer;
+    speak(answer);
+}
