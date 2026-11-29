@@ -190,43 +190,102 @@ micBtn.addEventListener("click", function() {
 });
 
 
+
+let jarvisToken = "";
+
 /** @param {string} command */
-function processCommand(command) {
+async function askGemini(command) {
 
-    let answer;
+    if (!jarvisToken) {
+        jarvisToken = prompt("Enter JARVIS access token:");
 
-    if (command.includes("hello")) {
-        answer = "Hello, Sir. How may I assist you?";
+        if (!jarvisToken) {
+            return "Access cancelled, Sir.";
+        }
     }
 
-    else if (command.includes("time")) {
+    try {
+
+        const response = await fetch(
+            "https://jarvis-backend.rizqikeren2609.workers.dev",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + jarvisToken
+                },
+                body: JSON.stringify({
+                    message: command
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+            jarvisToken = "";
+            return "Access denied, Sir. Incorrect token.";
+        }
+
+        if (!response.ok) {
+            return "AI error: " + data.error +
+                (data.code ? " (" + data.code + ")" : "");
+        }
+
+        return data.reply;
+
+    } catch (error) {
+        return "Connection failed, Sir.";
+    }
+}
+
+/** @param {string} command */
+async function processCommand(command) {
+
+    let answer;
+    const normalized = command.toLowerCase().trim();
+
+    if (normalized === "hello") {
+
+        answer = "Hello, Sir. How may I assist you?";
+
+    } else if (
+        normalized === "time" ||
+        normalized === "what time is it"
+    ) {
+
         answer = "The current time is " +
-            new Date().toLocaleTimeString("en-GB", {
+            new Date().toLocaleTimeString("en-US", {
                 hour: "2-digit",
                 minute: "2-digit"
             }) + ", Sir.";
-    }
 
-    else if (command.includes("who are you")) {
-        answer = "I am JARVIS, your personal AI assistant, Sir.";
-    }
+    } else if (normalized === "who are you") {
 
-    else if (command.includes("how are you")) {
-        answer = "All systems are functioning perfectly, Sir.";
-    }
+        answer = "I am JARVIS, your personal AI assistant.";
 
-    else if (command.includes("thank you")) {
+    } else if (normalized === "how are you") {
+
+        answer = "All systems are functioning normally, Sir.";
+
+    } else if (normalized === "thank you") {
+
         answer = "Always a pleasure, Sir.";
-    }
 
-    else if (command.includes("shutdown")) {
+    } else if (normalized === "shutdown") {
+
         if (isActive) activateJarvis();
         return;
+
+    } else {
+
+        responseText.textContent = "Thinking, Sir...";
+
+        answer = await askGemini(command);
+
     }
 
-    else {
-        answer = "I am sorry, Sir. I do not recognize that command.";
-    }
+    if (!isActive) return;
 
     responseText.textContent = answer;
     speak(answer);
