@@ -1,0 +1,148 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #030914;
+    color: #00cfff;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    padding: 35px 15px;
+}
+
+header h1 {
+    font-size: 35px;
+    letter-spacing: 8px;
+    text-shadow: 0 0 15px #00cfff;
+}
+
+header p {
+    font-size: 9px;
+    letter-spacing: 2px;
+    margin-top: 10px;
+    color: #6bdfff;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 25px;
+}
+
+.status {
+    border: 1px solid #00cfff;
+    padding: 10px 25px;
+    border-radius: 20px;
+    font-size: 12px;
+    box-shadow: 0 0 12px #008cff;
+}
+
+.reactor {
+    width: 230px;
+    height: 230px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.circle {
+    position: absolute;
+    border-radius: 50%;
+    border: 3px solid transparent;
+}
+
+.outer {
+    width: 220px;
+    height: 220px;
+    border-top-color: #00d9ff;
+    border-bottom-color: #008cff;
+    animation: rotate 5s linear infinite;
+}
+
+.middle {
+    width: 175px;
+    height: 175px;
+    border-left-color: #00cfff;
+    border-right-color: #0077ff;
+    animation: rotate 3s linear infinite reverse;
+}
+
+.inner {
+    width: 125px;
+    height: 125px;
+    border-top-color: #00eeff;
+    border-bottom-color: #008cff;
+    animation: rotate 2s linear infinite;
+}
+
+.core {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #00cfff;
+    box-shadow:
+        0 0 15px #00cfff,
+        0 0 40px #008cff,
+        0 0 70px #0055ff;
+}
+
+@keyframes rotate {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+h2 {
+    color: white;
+    font-size: 24px;
+}
+
+#response {
+    color: #80dfff;
+    font-size: 14px;
+    max-width: 300px;
+    min-height: 35px;
+}
+
+button {
+    background: transparent;
+    color: #00d9ff;
+    border: 2px solid #00cfff;
+    padding: 15px 35px;
+    border-radius: 30px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    box-shadow: 0 0 15px #008cff;
+    cursor: pointer;
+}
+
+button:active {
+    background: #0077aa;
+    color: white;
+}
+
+footer {
+    color: #488ca8;
+    font-size: 10px;
+    letter-spacing: 2px;
+    line-height: 2;
+}
