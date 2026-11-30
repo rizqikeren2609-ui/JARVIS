@@ -1,117 +1,47 @@
 
-// JARVIS SYSTEM V1.5
-// VISUAL INTERFACE + CONVERSATION MEMORY
+// ========================================
+// JARVIS SYSTEM V1.6
+// CINEMATIC HUD INTERFACE
+// ========================================
 
 let isActive = false;
 let isStarting = false;
 let isThinking = false;
+
 let jarvisToken = "";
 let sessionId = 0;
 let speechId = 0;
 let activeRecognition = null;
+let typingTimer = null;
+let pendingRequest = null;
 
 // HTML ELEMENTS
 
 const statusText = document.getElementById("status");
 const responseText = document.getElementById("response");
 const greetingText = document.getElementById("greeting");
+
 const activateBtn = document.getElementById("activateBtn");
 const micBtn = document.getElementById("micBtn");
+const fullscreenBtn = document.getElementById("fullscreenBtn");
+
 const equalizer = document.getElementById("equalizer");
+const particles = document.getElementById("particles");
 
-// VISUAL INTERFACE SYSTEM
+const systemIndicator = document.getElementById("systemIndicator");
 
-function setState(state) {
+const hudCore = document.getElementById("hudCore");
+const hudAI = document.getElementById("hudAI");
+const hudMemory = document.getElementById("hudMemory");
+const hudVoice = document.getElementById("hudVoice");
 
-    document.body.dataset.state = state;
+const startupProgress = document.getElementById("startupProgress");
+const progressPercent = document.getElementById("progressPercent");
+const progressFill = document.getElementById("progressFill");
 
-    const states = {
-        standby: "SYSTEM STANDBY",
-        startup: "SYSTEM INITIALIZING",
-        online: "SYSTEM ONLINE",
-        listening: "SYSTEM LISTENING",
-        thinking: "PROCESSING REQUEST",
-        speaking: "SYSTEM SPEAKING"
-    };
-
-    statusText.textContent =
-        states[state] || "SYSTEM ONLINE";
-}
-
-// MINI EQUALIZER
-
-for (let i = 0; i < 19; i++) {
-
-    const bar = document.createElement("span");
-
-    bar.className = "eq-bar";
-
-    const level =
-        0.2 + 0.8 * Math.sin(
-            Math.PI * (i + 1) / 20
-        );
-
-    bar.style.setProperty(
-        "--level",
-        level.toFixed(2)
-    );
-
-    bar.style.setProperty(
-        "--speed",
-        (0.25 + Math.random() * 0.5) + "s"
-    );
-
-    bar.style.setProperty(
-        "--delay",
-        (-Math.random()) + "s"
-    );
-
-    equalizer.appendChild(bar);
-}
-
-// STARTUP AUDIO
-
-const startupAudio = new Audio(
-    "https://rizqikeren2609-ui.github.io/JARVIS/jarvis-startup.mp3"
-);
-
-startupAudio.volume = 1.0;
-startupAudio.preload = "auto";
-startupAudio.loop = false;
-
-function stopStartupAudio() {
-
-    isStarting = false;
-
-    startupAudio.pause();
-    startupAudio.currentTime = 0;
-}
-
-function finishStartup() {
-
-    if (!isActive || !isStarting) return;
-
-    isStarting = false;
-
-    setState("online");
-
-    responseText.textContent =
-        "All systems are operational. How may I assist you?";
-
-    speak("Good day, Sir. All systems are operational.");
-}
-
-startupAudio.addEventListener(
-    "ended",
-    finishStartup
-);
-
-startupAudio.addEventListener(
-    "error",
-    finishStartup
-);
-
+// ========================================
 // CONVERSATION MEMORY
+// ========================================
 
 const MEMORY_KEY = "jarvis_memory_v1";
 const MAX_HISTORY = 10;
@@ -138,6 +68,12 @@ try {
 } catch (error) {
 
     conversationHistory = [];
+}
+
+function updateMemoryHUD() {
+
+    hudMemory.textContent =
+        conversationHistory.length + " MSG";
 }
 
 function saveMemory(command, answer) {
@@ -167,11 +103,15 @@ function saveMemory(command, answer) {
 
         console.log("Memory storage unavailable");
     }
+
+    updateMemoryHUD();
 }
 
 function clearMemory() {
 
     conversationHistory = [];
+
+    updateMemoryHUD();
 
     try {
 
@@ -185,21 +125,379 @@ function clearMemory() {
     }
 }
 
+// ========================================
+// DYNAMIC HUD SYSTEM
+// ========================================
+
+function setState(state) {
+
+    document.body.dataset.state = state;
+
+    const states = {
+        standby: "SYSTEM STANDBY",
+        startup: "SYSTEM INITIALIZING",
+        online: "SYSTEM ONLINE",
+        listening: "SYSTEM LISTENING",
+        thinking: "PROCESSING REQUEST",
+        speaking: "SYSTEM SPEAKING"
+    };
+
+    statusText.textContent =
+        states[state] || "SYSTEM ONLINE";
+
+    systemIndicator.textContent =
+        isActive
+            ? "SYSTEM ACTIVE"
+            : "SYSTEM STANDBY";
+
+    hudCore.textContent =
+        state === "startup"
+            ? "BOOTING"
+            : isActive
+                ? "ONLINE"
+                : "STANDBY";
+
+    hudAI.textContent =
+        state === "thinking"
+            ? "PROCESSING"
+            : "IDLE";
+
+    if (state === "listening") {
+
+        hudVoice.textContent = "LISTENING";
+
+    } else if (state === "speaking") {
+
+        hudVoice.textContent = "SPEAKING";
+
+    } else if (state === "startup") {
+
+        hudVoice.textContent = "STARTUP";
+
+    } else {
+
+        hudVoice.textContent = "IDLE";
+    }
+
+    startupProgress.hidden =
+        state !== "startup";
+
+    updateMemoryHUD();
+}
+
+// ========================================
+// AMBIENT PARTICLE SYSTEM
+// ========================================
+
+function createParticles() {
+
+    particles.textContent = "";
+
+    for (let i = 0; i < 30; i++) {
+
+        const particle =
+            document.createElement("span");
+
+        particle.className = "particle";
+
+        particle.style.left =
+            Math.random() * 100 + "%";
+
+        particle.style.top =
+            Math.random() * 100 + "%";
+
+        particle.style.setProperty(
+            "--duration",
+            (8 + Math.random() * 15) + "s"
+        );
+
+        particle.style.setProperty(
+            "--delay",
+            (-Math.random() * 20) + "s"
+        );
+
+        particles.appendChild(particle);
+    }
+}
+
+createParticles();
+
+// ========================================
+// MINI EQUALIZER
+// ========================================
+
+for (let i = 0; i < 19; i++) {
+
+    const bar =
+        document.createElement("span");
+
+    bar.className = "eq-bar";
+
+    const level =
+        0.2 + 0.8 * Math.sin(
+            Math.PI * (i + 1) / 20
+        );
+
+    bar.style.setProperty(
+        "--level",
+        level.toFixed(2)
+    );
+
+    bar.style.setProperty(
+        "--speed",
+        (0.25 + Math.random() * 0.5) + "s"
+    );
+
+    bar.style.setProperty(
+        "--delay",
+        (-Math.random()) + "s"
+    );
+
+    equalizer.appendChild(bar);
+}
+
+// ========================================
+// FULLSCREEN SYSTEM
+// ========================================
+
+fullscreenBtn.addEventListener(
+    "click",
+    async function() {
+
+        try {
+
+            if (!document.fullscreenElement) {
+
+                if (
+                    document.documentElement
+                        .requestFullscreen
+                ) {
+
+                    await document.documentElement
+                        .requestFullscreen();
+
+                } else {
+
+                    alert(
+                        "Fullscreen is unavailable in this browser."
+                    );
+                }
+
+            } else {
+
+                await document.exitFullscreen();
+            }
+
+        } catch (error) {
+
+            alert(
+                "Fullscreen unavailable. Try using Chrome."
+            );
+        }
+    }
+);
+
+document.addEventListener(
+    "fullscreenchange",
+    function() {
+
+        const fullscreen =
+            Boolean(document.fullscreenElement);
+
+        fullscreenBtn.textContent =
+            fullscreen ? "×" : "⛶";
+
+        fullscreenBtn.title =
+            fullscreen
+                ? "Exit fullscreen"
+                : "Fullscreen";
+
+        fullscreenBtn.setAttribute(
+            "aria-label",
+            fullscreenBtn.title
+        );
+    }
+);
+
+// ========================================
+// TYPEWRITER EFFECT
+// ========================================
+
+function stopTyping() {
+
+    if (typingTimer !== null) {
+
+        clearTimeout(typingTimer);
+
+        typingTimer = null;
+    }
+
+    responseText.classList.remove("typing");
+}
+
+function showResponse(text, animated = false) {
+
+    stopTyping();
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!animated || reducedMotion) {
+
+        responseText.textContent = text;
+
+        return;
+    }
+
+    const characters = Array.from(text);
+
+    let index = 0;
+
+    const speed = 18;
+
+    const step = Math.max(
+        1,
+        Math.ceil(characters.length / 250)
+    );
+
+    responseText.textContent = "";
+
+    responseText.classList.add("typing");
+
+    function typeNext() {
+
+        index += step;
+
+        responseText.textContent =
+            characters.slice(0, index).join("");
+
+        if (index < characters.length) {
+
+            typingTimer =
+                setTimeout(typeNext, speed);
+
+        } else {
+
+            typingTimer = null;
+
+            responseText.classList.remove("typing");
+        }
+    }
+
+    typeNext();
+}
+
+// ========================================
+// STARTUP AUDIO SYSTEM
+// ========================================
+
+const startupAudio = new Audio(
+    "https://rizqikeren2609-ui.github.io/JARVIS/jarvis-startup.mp3"
+);
+
+startupAudio.volume = 1.0;
+startupAudio.preload = "auto";
+startupAudio.loop = false;
+
+function updateProgress(percent) {
+
+    const value = Math.max(
+        0,
+        Math.min(100, percent)
+    );
+
+    progressPercent.textContent =
+        Math.floor(value) + "%";
+
+    progressFill.style.width =
+        value + "%";
+}
+
+startupAudio.addEventListener(
+    "timeupdate",
+    function() {
+
+        if (!isStarting) return;
+
+        if (
+            Number.isFinite(startupAudio.duration) &&
+            startupAudio.duration > 0
+        ) {
+
+            const progress =
+                startupAudio.currentTime /
+                startupAudio.duration * 100;
+
+            updateProgress(progress);
+        }
+    }
+);
+
+function stopStartupAudio() {
+
+    isStarting = false;
+
+    startupAudio.pause();
+
+    startupAudio.currentTime = 0;
+
+    startupProgress.hidden = true;
+
+    updateProgress(0);
+}
+
+function finishStartup() {
+
+    if (!isActive || !isStarting) return;
+
+    isStarting = false;
+
+    updateProgress(100);
+
+    setState("online");
+
+    micBtn.disabled = false;
+
+    micBtn.textContent = "VOICE COMMAND";
+
+    showResponse(
+        "All systems are operational. How may I assist you?",
+        true
+    );
+
+    speak(
+        "Good day, Sir. All systems are operational."
+    );
+}
+
+startupAudio.addEventListener(
+    "ended",
+    finishStartup
+);
+
+startupAudio.addEventListener(
+    "error",
+    finishStartup
+);
+
+// ========================================
 // DIGITAL CLOCK
+// ========================================
 
 function updateClock() {
 
-    const now = new Date();
-
     document.getElementById("clock").textContent =
-        now.toLocaleTimeString("id-ID");
+        new Date().toLocaleTimeString("id-ID");
 }
 
 setInterval(updateClock, 1000);
 
 updateClock();
 
-// SPEECH SYSTEM
+// ========================================
+// JARVIS SPEECH SYSTEM
+// ========================================
 
 function stopSpeech() {
 
@@ -255,8 +553,6 @@ function speak(text) {
         );
     }
 
-    // START EQUALIZER
-
     speech.onstart = function() {
 
         if (!validSpeech()) return;
@@ -266,8 +562,6 @@ function speak(text) {
             setState("speaking");
         }
     };
-
-    // STOP EQUALIZER
 
     speech.onend = function() {
 
@@ -309,7 +603,9 @@ function speak(text) {
     }
 }
 
+// ========================================
 // ACTIVATION SYSTEM
+// ========================================
 
 activateBtn.addEventListener(
     "click",
@@ -319,6 +615,8 @@ activateBtn.addEventListener(
 function activateJarvis() {
 
     sessionId++;
+
+    stopTyping();
 
     if (!isActive) {
 
@@ -332,13 +630,19 @@ function activateJarvis() {
         greetingText.textContent =
             "Welcome back, Sir.";
 
-        responseText.textContent =
-            "Initializing JARVIS systems...";
+        showResponse(
+            "Initializing JARVIS systems..."
+        );
 
         activateBtn.textContent =
             "DEACTIVATE JARVIS";
 
         micBtn.disabled = false;
+
+        micBtn.textContent =
+            "VOICE COMMAND";
+
+        updateProgress(0);
 
         startupAudio.currentTime = 0;
 
@@ -368,6 +672,13 @@ function activateJarvis() {
         stopStartupAudio();
         stopSpeech();
 
+        if (pendingRequest) {
+
+            pendingRequest.abort();
+
+            pendingRequest = null;
+        }
+
         if (activeRecognition) {
 
             try {
@@ -387,8 +698,9 @@ function activateJarvis() {
         greetingText.textContent =
             "Goodbye, Sir.";
 
-        responseText.textContent =
-            "JARVIS is entering standby mode.";
+        showResponse(
+            "JARVIS is entering standby mode."
+        );
 
         activateBtn.textContent =
             "ACTIVATE JARVIS";
@@ -402,149 +714,167 @@ function activateJarvis() {
     }
 }
 
+// ========================================
 // VOICE COMMAND SYSTEM
+// ========================================
 
 const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
-micBtn.addEventListener("click", function() {
+micBtn.addEventListener(
+    "click",
+    function() {
 
-    if (!isActive) {
+        if (!isActive) {
 
-        responseText.textContent =
-            "Please activate JARVIS first.";
+            showResponse(
+                "Please activate JARVIS first."
+            );
 
-        return;
-    }
+            return;
+        }
 
-    if (isThinking || activeRecognition) return;
+        if (isThinking || activeRecognition) {
 
-    if (!SpeechRecognition) {
+            return;
+        }
 
-        responseText.textContent =
-            "Speech recognition unavailable.";
+        if (!SpeechRecognition) {
 
-        return;
-    }
+            showResponse(
+                "Speech recognition unavailable."
+            );
 
-    try {
+            return;
+        }
 
-        stopStartupAudio();
-        stopSpeech();
+        try {
 
-        const recognition =
-            new SpeechRecognition();
+            stopStartupAudio();
+            stopSpeech();
+            stopTyping();
 
-        const currentSession = sessionId;
+            const recognition =
+                new SpeechRecognition();
 
-        activeRecognition = recognition;
+            const currentSession = sessionId;
 
-        recognition.lang = "en-US";
-        recognition.continuous = false;
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
+            activeRecognition = recognition;
 
-        micBtn.disabled = true;
+            recognition.lang = "en-US";
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
 
-        setState("listening");
-
-        responseText.textContent =
-            "Starting microphone...";
-
-        recognition.onstart = function() {
-
-            if (
-                currentSession !== sessionId
-            ) return;
+            micBtn.disabled = true;
 
             setState("listening");
 
-            micBtn.textContent =
-                "LISTENING...";
+            showResponse(
+                "Starting microphone..."
+            );
 
-            responseText.textContent =
-                "Listening, Sir...";
-        };
+            recognition.onstart = function() {
 
-        recognition.onresult = function(event) {
+                if (
+                    currentSession !== sessionId
+                ) return;
 
-            if (
-                !isActive ||
-                currentSession !== sessionId
-            ) return;
+                setState("listening");
 
-            const command =
-                event.results[0][0]
-                .transcript.trim();
+                micBtn.textContent =
+                    "LISTENING...";
 
-            processCommand(command);
-        };
+                showResponse(
+                    "Listening, Sir..."
+                );
+            };
 
-        recognition.onerror = function(event) {
+            recognition.onresult = function(event) {
 
-            if (
-                !isActive ||
-                currentSession !== sessionId
-            ) return;
+                if (
+                    !isActive ||
+                    currentSession !== sessionId
+                ) return;
 
-            setState("online");
+                const command =
+                    event.results[0][0]
+                    .transcript.trim();
 
-            responseText.textContent =
-                "Microphone error: " + event.error;
-        };
+                processCommand(command);
+            };
 
-        recognition.onend = function() {
+            recognition.onerror = function(event) {
 
-            if (
-                activeRecognition === recognition
-            ) {
-
-                activeRecognition = null;
-            }
-
-            if (
-                currentSession !== sessionId
-            ) return;
-
-            micBtn.disabled = isThinking;
-
-            micBtn.textContent = isThinking
-                ? "THINKING..."
-                : "VOICE COMMAND";
-
-            if (
-                isActive &&
-                document.body.dataset.state ===
-                    "listening"
-            ) {
+                if (
+                    !isActive ||
+                    currentSession !== sessionId
+                ) return;
 
                 setState("online");
 
-                responseText.textContent =
-                    "No command detected. Try again.";
-            }
-        };
+                showResponse(
+                    "Microphone error: " + event.error
+                );
+            };
 
-        recognition.start();
+            recognition.onend = function() {
 
-    } catch (error) {
+                if (
+                    activeRecognition === recognition
+                ) {
 
-        activeRecognition = null;
+                    activeRecognition = null;
+                }
 
-        micBtn.disabled = false;
+                if (
+                    currentSession !== sessionId
+                ) return;
 
-        micBtn.textContent =
-            "VOICE COMMAND";
+                micBtn.disabled = isThinking;
 
-        setState("online");
+                micBtn.textContent = isThinking
+                    ? "THINKING..."
+                    : "VOICE COMMAND";
 
-        responseText.textContent =
-            "System error: " + String(error);
+                if (
+                    isActive &&
+                    document.body.dataset.state ===
+                        "listening"
+                ) {
+
+                    setState("online");
+
+                    showResponse(
+                        "No command detected. Try again."
+                    );
+                }
+            };
+
+            recognition.start();
+
+        } catch (error) {
+
+            activeRecognition = null;
+
+            micBtn.disabled = false;
+
+            micBtn.textContent =
+                "VOICE COMMAND";
+
+            setState("online");
+
+            showResponse(
+                "System error: " + String(error)
+            );
+        }
     }
-});
+);
 
+// ========================================
 // GEMINI AI CONNECTION
+// ========================================
 
 async function askGemini(
     command,
@@ -563,12 +893,23 @@ async function askGemini(
         }
     }
 
+    const controller = new AbortController();
+
+    pendingRequest = controller;
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        90000
+    );
+
     try {
 
         const response = await fetch(
             "https://jarvis-backend.rizqikeren2609.workers.dev",
             {
                 method: "POST",
+
+                signal: controller.signal,
 
                 headers: {
                     "Content-Type": "application/json",
@@ -620,11 +961,32 @@ async function askGemini(
 
     } catch (error) {
 
+        if (
+            !isActive ||
+            currentSession !== sessionId
+        ) return "";
+
+        if (error.name === "AbortError") {
+
+            return "Request timed out, Sir. Please try again.";
+        }
+
         return "Connection failed, Sir.";
+
+    } finally {
+
+        clearTimeout(timeout);
+
+        if (pendingRequest === controller) {
+
+            pendingRequest = null;
+        }
     }
 }
 
+// ========================================
 // COMMAND PROCESSOR
+// ========================================
 
 async function processCommand(command) {
 
@@ -729,8 +1091,9 @@ async function processCommand(command) {
 
         setState("thinking");
 
-        responseText.textContent =
-            "Thinking, Sir...";
+        showResponse(
+            "Thinking, Sir..."
+        );
 
         try {
 
@@ -764,15 +1127,23 @@ async function processCommand(command) {
         !answer
     ) return;
 
-    responseText.textContent = answer;
+    showResponse(answer, true);
 
     speak(answer);
 }
 
+// ========================================
 // SYSTEM INITIALIZATION
+// ========================================
+
+updateProgress(0);
+
+updateMemoryHUD();
 
 setState("standby");
 
-console.log("JARVIS V1.5 ONLINE");
-console.log("VISUAL INTERFACE READY");
+console.log("JARVIS V1.6 ONLINE");
+console.log("CINEMATIC HUD READY");
+console.log("FULLSCREEN SYSTEM READY");
+console.log("TYPEWRITER SYSTEM READY");
 console.log("CONVERSATION MEMORY READY");
