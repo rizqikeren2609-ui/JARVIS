@@ -1,11 +1,13 @@
-// JARVIS SYSTEM V1.4
-// STARTUP AUDIO + CONVERSATION MEMORY
+
+// JARVIS SYSTEM V1.5
+// VISUAL INTERFACE + CONVERSATION MEMORY
 
 let isActive = false;
 let isStarting = false;
+let isThinking = false;
 let jarvisToken = "";
 let sessionId = 0;
-let isThinking = false;
+let speechId = 0;
 let activeRecognition = null;
 
 // HTML ELEMENTS
@@ -15,6 +17,57 @@ const responseText = document.getElementById("response");
 const greetingText = document.getElementById("greeting");
 const activateBtn = document.getElementById("activateBtn");
 const micBtn = document.getElementById("micBtn");
+const equalizer = document.getElementById("equalizer");
+
+// VISUAL INTERFACE SYSTEM
+
+function setState(state) {
+
+    document.body.dataset.state = state;
+
+    const states = {
+        standby: "SYSTEM STANDBY",
+        startup: "SYSTEM INITIALIZING",
+        online: "SYSTEM ONLINE",
+        listening: "SYSTEM LISTENING",
+        thinking: "PROCESSING REQUEST",
+        speaking: "SYSTEM SPEAKING"
+    };
+
+    statusText.textContent =
+        states[state] || "SYSTEM ONLINE";
+}
+
+// MINI EQUALIZER
+
+for (let i = 0; i < 19; i++) {
+
+    const bar = document.createElement("span");
+
+    bar.className = "eq-bar";
+
+    const level =
+        0.2 + 0.8 * Math.sin(
+            Math.PI * (i + 1) / 20
+        );
+
+    bar.style.setProperty(
+        "--level",
+        level.toFixed(2)
+    );
+
+    bar.style.setProperty(
+        "--speed",
+        (0.25 + Math.random() * 0.5) + "s"
+    );
+
+    bar.style.setProperty(
+        "--delay",
+        (-Math.random()) + "s"
+    );
+
+    equalizer.appendChild(bar);
+}
 
 // STARTUP AUDIO
 
@@ -27,7 +80,9 @@ startupAudio.preload = "auto";
 startupAudio.loop = false;
 
 function stopStartupAudio() {
+
     isStarting = false;
+
     startupAudio.pause();
     startupAudio.currentTime = 0;
 }
@@ -38,14 +93,23 @@ function finishStartup() {
 
     isStarting = false;
 
+    setState("online");
+
     responseText.textContent =
         "All systems are operational. How may I assist you?";
 
     speak("Good day, Sir. All systems are operational.");
 }
 
-startupAudio.addEventListener("ended", finishStartup);
-startupAudio.addEventListener("error", finishStartup);
+startupAudio.addEventListener(
+    "ended",
+    finishStartup
+);
+
+startupAudio.addEventListener(
+    "error",
+    finishStartup
+);
 
 // CONVERSATION MEMORY
 
@@ -117,8 +181,6 @@ function clearMemory() {
 
     } catch (error) {
 
-        console.log("Memory storage unavailable");
-
         return false;
     }
 }
@@ -134,23 +196,35 @@ function updateClock() {
 }
 
 setInterval(updateClock, 1000);
+
 updateClock();
 
-// JARVIS VOICE SYSTEM
+// SPEECH SYSTEM
+
+function stopSpeech() {
+
+    speechId++;
+
+    window.speechSynthesis?.cancel();
+}
 
 function speak(text) {
 
     if (!("speechSynthesis" in window)) {
 
-        responseText.textContent =
-            "Speech system unavailable.";
+        setState(
+            isActive ? "online" : "standby"
+        );
 
         return;
     }
 
-    const synth = window.speechSynthesis;
+    stopSpeech();
 
-    synth.cancel();
+    const currentSpeech = speechId;
+    const currentSession = sessionId;
+
+    const synth = window.speechSynthesis;
 
     const speech =
         new SpeechSynthesisUtterance(text);
@@ -164,6 +238,7 @@ function speak(text) {
     );
 
     if (jarvisVoice) {
+
         speech.voice = jarvisVoice;
     }
 
@@ -172,20 +247,69 @@ function speak(text) {
     speech.pitch = 0.65;
     speech.volume = 1;
 
+    function validSpeech() {
+
+        return (
+            currentSpeech === speechId &&
+            currentSession === sessionId
+        );
+    }
+
+    // START EQUALIZER
+
+    speech.onstart = function() {
+
+        if (!validSpeech()) return;
+
+        if (isActive) {
+
+            setState("speaking");
+        }
+    };
+
+    // STOP EQUALIZER
+
+    speech.onend = function() {
+
+        if (!validSpeech()) return;
+
+        setState(
+            isActive ? "online" : "standby"
+        );
+    };
+
     speech.onerror = function(event) {
+
+        if (!validSpeech()) return;
+
+        setState(
+            isActive ? "online" : "standby"
+        );
 
         if (
             event.error === "canceled" ||
             event.error === "interrupted"
         ) return;
 
-        console.log("Audio error:", event.error);
+        console.log(
+            "Audio error:",
+            event.error
+        );
     };
 
-    synth.speak(speech);
+    try {
+
+        synth.speak(speech);
+
+    } catch (error) {
+
+        setState(
+            isActive ? "online" : "standby"
+        );
+    }
 }
 
-// JARVIS ACTIVATION SYSTEM
+// ACTIVATION SYSTEM
 
 activateBtn.addEventListener(
     "click",
@@ -201,8 +325,9 @@ function activateJarvis() {
         isActive = true;
         isThinking = false;
 
-        statusText.textContent =
-            "SYSTEM ONLINE";
+        stopSpeech();
+
+        setState("startup");
 
         greetingText.textContent =
             "Welcome back, Sir.";
@@ -215,18 +340,22 @@ function activateJarvis() {
 
         micBtn.disabled = false;
 
-        window.speechSynthesis?.cancel();
-
         startupAudio.currentTime = 0;
+
         isStarting = true;
 
         const currentSession = sessionId;
 
         startupAudio.play().catch(function(error) {
 
-            if (currentSession !== sessionId) return;
+            if (
+                currentSession !== sessionId
+            ) return;
 
-            console.log("Startup audio error:", error);
+            console.log(
+                "Startup audio error:",
+                error
+            );
 
             finishStartup();
         });
@@ -237,20 +366,23 @@ function activateJarvis() {
         isThinking = false;
 
         stopStartupAudio();
+        stopSpeech();
 
         if (activeRecognition) {
 
             try {
+
                 activeRecognition.abort();
+
             } catch (error) {
+
                 console.log(error);
             }
 
             activeRecognition = null;
         }
 
-        statusText.textContent =
-            "SYSTEM STANDBY";
+        setState("standby");
 
         greetingText.textContent =
             "Goodbye, Sir.";
@@ -262,7 +394,9 @@ function activateJarvis() {
             "ACTIVATE JARVIS";
 
         micBtn.disabled = false;
-        micBtn.textContent = "VOICE COMMAND";
+
+        micBtn.textContent =
+            "VOICE COMMAND";
 
         speak("Until next time, Sir.");
     }
@@ -297,10 +431,10 @@ micBtn.addEventListener("click", function() {
     try {
 
         stopStartupAudio();
+        stopSpeech();
 
-        window.speechSynthesis?.cancel();
-
-        const recognition = new SpeechRecognition();
+        const recognition =
+            new SpeechRecognition();
 
         const currentSession = sessionId;
 
@@ -313,12 +447,18 @@ micBtn.addEventListener("click", function() {
 
         micBtn.disabled = true;
 
+        setState("listening");
+
         responseText.textContent =
             "Starting microphone...";
 
         recognition.onstart = function() {
 
-            if (currentSession !== sessionId) return;
+            if (
+                currentSession !== sessionId
+            ) return;
+
+            setState("listening");
 
             micBtn.textContent =
                 "LISTENING...";
@@ -335,7 +475,8 @@ micBtn.addEventListener("click", function() {
             ) return;
 
             const command =
-                event.results[0][0].transcript.trim();
+                event.results[0][0]
+                .transcript.trim();
 
             processCommand(command);
         };
@@ -347,17 +488,24 @@ micBtn.addEventListener("click", function() {
                 currentSession !== sessionId
             ) return;
 
+            setState("online");
+
             responseText.textContent =
                 "Microphone error: " + event.error;
         };
 
         recognition.onend = function() {
 
-            if (activeRecognition === recognition) {
+            if (
+                activeRecognition === recognition
+            ) {
+
                 activeRecognition = null;
             }
 
-            if (currentSession !== sessionId) return;
+            if (
+                currentSession !== sessionId
+            ) return;
 
             micBtn.disabled = isThinking;
 
@@ -367,8 +515,11 @@ micBtn.addEventListener("click", function() {
 
             if (
                 isActive &&
-                responseText.textContent === "Listening, Sir..."
+                document.body.dataset.state ===
+                    "listening"
             ) {
+
+                setState("online");
 
                 responseText.textContent =
                     "No command detected. Try again.";
@@ -380,8 +531,13 @@ micBtn.addEventListener("click", function() {
     } catch (error) {
 
         activeRecognition = null;
+
         micBtn.disabled = false;
-        micBtn.textContent = "VOICE COMMAND";
+
+        micBtn.textContent =
+            "VOICE COMMAND";
+
+        setState("online");
 
         responseText.textContent =
             "System error: " + String(error);
@@ -390,22 +546,21 @@ micBtn.addEventListener("click", function() {
 
 // GEMINI AI CONNECTION
 
-async function askGemini(command, currentSession) {
+async function askGemini(
+    command,
+    currentSession
+) {
 
     if (!jarvisToken) {
 
-        jarvisToken = prompt(
-            "Enter JARVIS access token:"
-        );
+        jarvisToken = (
+            prompt("Enter JARVIS access token:") || ""
+        ).trim();
 
         if (!jarvisToken) {
 
-            jarvisToken = "";
-
             return "Access cancelled, Sir.";
         }
-
-        jarvisToken = jarvisToken.trim();
     }
 
     try {
@@ -417,7 +572,9 @@ async function askGemini(command, currentSession) {
 
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": "Bearer " + jarvisToken
+
+                    "Authorization":
+                        "Bearer " + jarvisToken
                 },
 
                 body: JSON.stringify({
@@ -444,7 +601,9 @@ async function askGemini(command, currentSession) {
         if (!response.ok) {
 
             return "AI error: " + data.error +
-                (data.code ? " (" + data.code + ")" : "");
+                (data.code
+                    ? " (" + data.code + ")"
+                    : "");
         }
 
         if (
@@ -454,8 +613,6 @@ async function askGemini(command, currentSession) {
 
             return "No AI response received, Sir.";
         }
-
-        // SAVE SUCCESSFUL CONVERSATION
 
         saveMemory(command, data.reply);
 
@@ -467,7 +624,7 @@ async function askGemini(command, currentSession) {
     }
 }
 
-// JARVIS COMMAND PROCESSOR
+// COMMAND PROCESSOR
 
 async function processCommand(command) {
 
@@ -482,7 +639,9 @@ async function processCommand(command) {
         .trim()
         .replace(/[.!?]+$/, "");
 
-    // CLEAR MEMORY
+    setState("online");
+
+    // MEMORY COMMANDS
 
     if (
         normalized === "clear memory" ||
@@ -495,8 +654,6 @@ async function processCommand(command) {
         answer = cleared
             ? "Conversation memory cleared, Sir."
             : "Session memory cleared, but local storage could not be cleared, Sir.";
-
-    // MEMORY STATUS
 
     } else if (
         normalized === "memory status" ||
@@ -520,34 +677,46 @@ async function processCommand(command) {
         normalized === "what time is it"
     ) {
 
-        answer = "The current time is " +
-            new Date().toLocaleTimeString("en-US", {
-                hour: "2-digit",
-                minute: "2-digit"
-            }) + ", Sir.";
+        answer =
+            "The current time is " +
+            new Date().toLocaleTimeString(
+                "en-US",
+                {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                }
+            ) + ", Sir.";
 
-    } else if (normalized === "who are you") {
+    } else if (
+        normalized === "who are you"
+    ) {
 
         answer =
             "I am JARVIS, your personal AI assistant.";
 
-    } else if (normalized === "how are you") {
+    } else if (
+        normalized === "how are you"
+    ) {
 
         answer =
             "All systems are functioning normally, Sir.";
 
-    } else if (normalized === "thank you") {
+    } else if (
+        normalized === "thank you"
+    ) {
 
         answer =
             "Always a pleasure, Sir.";
 
-    } else if (normalized === "shutdown") {
+    } else if (
+        normalized === "shutdown"
+    ) {
 
         activateJarvis();
 
         return;
 
-    // ADVANCED AI COMMANDS
+    // GEMINI AI
 
     } else {
 
@@ -557,6 +726,8 @@ async function processCommand(command) {
 
         micBtn.textContent =
             "THINKING...";
+
+        setState("thinking");
 
         responseText.textContent =
             "Thinking, Sir...";
@@ -570,7 +741,9 @@ async function processCommand(command) {
 
         } finally {
 
-            if (currentSession === sessionId) {
+            if (
+                currentSession === sessionId
+            ) {
 
                 isThinking = false;
 
@@ -579,6 +752,8 @@ async function processCommand(command) {
 
                 micBtn.textContent =
                     "VOICE COMMAND";
+
+                setState("online");
             }
         }
     }
@@ -596,5 +771,8 @@ async function processCommand(command) {
 
 // SYSTEM INITIALIZATION
 
-console.log("JARVIS V1.4 ONLINE");
+setState("standby");
+
+console.log("JARVIS V1.5 ONLINE");
+console.log("VISUAL INTERFACE READY");
 console.log("CONVERSATION MEMORY READY");
