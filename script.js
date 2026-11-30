@@ -11,7 +11,9 @@ const greetingText = document.getElementById("greeting");
 const activateBtn = document.getElementById("activateBtn");
 
 // JARVIS STARTUP AUDIO
-const startupAudio = new Audio("jarvis-startup.mp3");
+const startupAudio = new Audio(
+    "https://rizqikeren2609-ui.github.io/JARVIS/jarvis-startup.mp3"
+);
 
 startupAudio.volume = 1.0;
 startupAudio.preload = "auto";
