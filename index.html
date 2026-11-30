@@ -1,83 +1,260 @@
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
+    <meta name="theme-color" content="#030914">
+
     <title>JARVIS AI Assistant</title>
 
-    <link rel="stylesheet" href="style.css?v=1.5">
+    <link rel="stylesheet" href="style.css?v=1.6">
+
 </head>
 
 <body data-state="standby">
 
+    <!-- BACKGROUND EFFECTS -->
+
+    <div class="hud-grid" aria-hidden="true"></div>
+
+    <div id="particles" aria-hidden="true"></div>
+
     <div class="container">
 
+        <!-- TOP HUD -->
+
+        <div class="top-hud">
+
+            <div class="system-indicator">
+
+                <span class="indicator-dot"></span>
+
+                <span id="systemIndicator">
+                    SYSTEM STANDBY
+                </span>
+
+            </div>
+
+            <button id="fullscreenBtn"
+                    type="button"
+                    aria-label="Toggle fullscreen"
+                    title="Fullscreen">
+
+                &#x26F6;
+
+            </button>
+
+        </div>
+
+        <!-- HEADER -->
+
         <header>
+
             <h1>J.A.R.V.I.S</h1>
-            <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+
+            <p>
+                JUST A RATHER VERY INTELLIGENT SYSTEM
+            </p>
+
         </header>
 
         <main>
 
+            <!-- SYSTEM STATUS -->
+
             <div class="status" id="status">
+
                 SYSTEM STANDBY
+
             </div>
 
-            <div class="reactor">
-                <div class="circle outer"></div>
-                <div class="circle middle"></div>
-                <div class="circle inner"></div>
-                <div class="core"></div>
-            </div>
+            <!-- FUTURISTIC HUD -->
 
-            <h2 id="greeting">Welcome, Sir.</h2>
+            <div class="hud-stage">
 
-            <div class="response-area">
+                <!-- LEFT PANEL -->
 
-                <p id="response" aria-live="polite">
-                    JARVIS is waiting for your command.
-                </p>
+                <div class="hud-panel hud-left">
 
-                <div class="visual-feedback">
+                    <div class="hud-item">
 
-                    <div id="loader" aria-hidden="true">
-                        <span></span>
-                        <span></span>
-                        <span></span>
+                        <span>CORE</span>
+
+                        <strong id="hudCore">
+                            STANDBY
+                        </strong>
+
                     </div>
 
-                    <div id="equalizer" aria-hidden="true"></div>
+                    <div class="hud-divider"></div>
+
+                    <div class="hud-item">
+
+                        <span>AI LINK</span>
+
+                        <strong id="hudAI">
+                            IDLE
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <!-- MAIN REACTOR -->
+
+                <div class="reactor">
+
+                    <div class="reactor-ticks"></div>
+
+                    <div class="reactor-frame"></div>
+
+                    <div class="circle outer"></div>
+
+                    <div class="circle middle"></div>
+
+                    <div class="circle inner"></div>
+
+                    <div class="core"></div>
+
+                </div>
+
+                <!-- RIGHT PANEL -->
+
+                <div class="hud-panel hud-right">
+
+                    <div class="hud-item">
+
+                        <span>MEMORY</span>
+
+                        <strong id="hudMemory">
+                            --
+                        </strong>
+
+                    </div>
+
+                    <div class="hud-divider"></div>
+
+                    <div class="hud-item">
+
+                        <span>VOICE</span>
+
+                        <strong id="hudVoice">
+                            IDLE
+                        </strong>
+
+                    </div>
 
                 </div>
 
             </div>
 
+            <!-- GREETING -->
+
+            <h2 id="greeting">
+
+                Welcome, Sir.
+
+            </h2>
+
+            <!-- AI RESPONSE -->
+
+            <div class="response-area">
+
+                <p id="response" aria-live="polite">
+
+                    JARVIS is waiting for your command.
+
+                </p>
+
+                <div class="visual-feedback">
+
+                    <!-- LOADING DOTS -->
+
+                    <div id="loader" aria-hidden="true">
+
+                        <span></span>
+
+                        <span></span>
+
+                        <span></span>
+
+                    </div>
+
+                    <!-- MINI EQUALIZER -->
+
+                    <div id="equalizer"
+                         aria-hidden="true"></div>
+
+                </div>
+
+                <!-- STARTUP PROGRESS -->
+
+                <div id="startupProgress" hidden>
+
+                    <div class="progress-label">
+
+                        <span>STARTUP AUDIO</span>
+
+                        <span id="progressPercent">
+                            0%
+                        </span>
+
+                    </div>
+
+                    <div class="progress-track">
+
+                        <div id="progressFill"></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- CONTROL BUTTONS -->
+
             <div class="controls">
 
                 <button id="activateBtn">
+
                     ACTIVATE JARVIS
+
                 </button>
 
                 <button id="micBtn">
+
                     VOICE COMMAND
+
                 </button>
 
             </div>
 
         </main>
 
+        <!-- FOOTER -->
+
         <footer>
+
+            <div class="footer-line"></div>
+
             <p id="clock">00:00:00</p>
+
             <p>JARVIS PERSONAL AI SYSTEM</p>
-            <p>VERSION 1.5.0</p>
+
+            <p>VERSION 1.6.0</p>
+
         </footer>
 
     </div>
 
-    <script src="script.js?v=1.5"></script>
+    <script src="script.js?v=1.6"></script>
 
 </body>
+
 </html>
