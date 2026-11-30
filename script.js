@@ -1,4 +1,6 @@
-// JARVIS SYSTEM
+
+// JARVIS SYSTEM V1.3
+// STARTUP AUDIO UPDATE
 
 let isActive = false;
 
@@ -8,7 +10,33 @@ const responseText = document.getElementById("response");
 const greetingText = document.getElementById("greeting");
 const activateBtn = document.getElementById("activateBtn");
 
-// Menghubungkan tombol dengan fungsi
+// JARVIS STARTUP AUDIO
+const startupAudio = new Audio("jarvis-startup.mp3");
+
+startupAudio.volume = 1.0;
+startupAudio.preload = "auto";
+startupAudio.loop = false;
+
+let isStarting = false;
+
+function stopStartupAudio() {
+    isStarting = false;
+    startupAudio.pause();
+    startupAudio.currentTime = 0;
+}
+
+startupAudio.addEventListener("ended", function() {
+    if (isActive && isStarting) {
+        isStarting = false;
+
+        responseText.textContent =
+            "All systems are operational. How may I assist you?";
+
+        speak("Good day, Sir. All systems are operational.");
+    }
+});
+
+// Menghubungkan tombol aktivasi
 activateBtn.addEventListener(
     "click",
     activateJarvis
@@ -25,13 +53,7 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// Fungsi suara
-/**
- * @param {string} text
- */
-
-
-
+// Fungsi suara JARVIS
 function speak(text) {
     if (!("speechSynthesis" in window)) {
         responseText.textContent =
@@ -63,8 +85,10 @@ function speak(text) {
     speech.volume = 1;
 
     speech.onerror = function(event) {
-        if (event.error === "canceled" ||
-            event.error === "interrupted") return;
+        if (
+            event.error === "canceled" ||
+            event.error === "interrupted"
+        ) return;
 
         responseText.textContent =
             "Audio error: " + event.error;
@@ -73,9 +97,7 @@ function speak(text) {
     synth.speak(speech);
 }
 
-
-
-// Fungsi aktivasi
+// Fungsi aktivasi JARVIS
 function activateJarvis() {
 
     if (!isActive) {
@@ -86,15 +108,36 @@ function activateJarvis() {
         greetingText.textContent = "Welcome back, Sir.";
 
         responseText.textContent =
-            "All systems are operational. How may I assist you?";
+            "Initializing JARVIS systems...";
 
         activateBtn.textContent = "DEACTIVATE JARVIS";
 
-        speak("Good day, Sir. All systems are operational.");
+        window.speechSynthesis?.cancel();
+
+        // Memutar audio startup
+        startupAudio.currentTime = 0;
+        isStarting = true;
+
+        startupAudio.play().catch(function(error) {
+
+            if (!isActive || !isStarting) return;
+
+            isStarting = false;
+
+            console.log("Startup audio error:", error);
+
+            responseText.textContent =
+                "All systems are operational. How may I assist you?";
+
+            speak("Good day, Sir. All systems are operational.");
+        });
 
     } else {
 
         isActive = false;
+
+        // Menghentikan audio startup
+        stopStartupAudio();
 
         statusText.textContent = "SYSTEM STANDBY";
         greetingText.textContent = "Goodbye, Sir.";
@@ -108,8 +151,7 @@ function activateJarvis() {
     }
 }
 
- 
-// JARVIS VOICE COMMAND V1.2
+// JARVIS VOICE COMMAND
 
 const micBtn = document.getElementById("micBtn");
 
@@ -132,6 +174,10 @@ micBtn.addEventListener("click", function() {
     }
 
     try {
+
+        // Menghentikan audio sebelum mendengarkan
+        stopStartupAudio();
+
         window.speechSynthesis?.cancel();
 
         const recognition = new SpeechRecognition();
@@ -152,8 +198,8 @@ micBtn.addEventListener("click", function() {
                 "Listening, Sir...";
         };
 
-        /** @param {any} event */
         recognition.onresult = function(event) {
+
             const command =
                 event.results[0][0].transcript
                 .toLowerCase();
@@ -163,18 +209,19 @@ micBtn.addEventListener("click", function() {
             }
         };
 
-        /** @param {any} event */
         recognition.onerror = function(event) {
             responseText.textContent =
                 "Microphone error: " + event.error;
         };
 
         recognition.onend = function() {
+
             micBtn.disabled = false;
             micBtn.textContent = "VOICE COMMAND";
 
             if (responseText.textContent ===
                 "Listening, Sir...") {
+
                 responseText.textContent =
                     "No command detected. Try again.";
             }
@@ -183,21 +230,25 @@ micBtn.addEventListener("click", function() {
         recognition.start();
 
     } catch (error) {
+
         micBtn.disabled = false;
+
         responseText.textContent =
             "System error: " + String(error);
     }
 });
 
-
+// JARVIS AI CONNECTION
 
 let jarvisToken = "";
 
-/** @param {string} command */
 async function askGemini(command) {
 
     if (!jarvisToken) {
-        jarvisToken = prompt("Enter JARVIS access token:");
+
+        jarvisToken = prompt(
+            "Enter JARVIS access token:"
+        );
 
         if (!jarvisToken) {
             return "Access cancelled, Sir.";
@@ -223,11 +274,14 @@ async function askGemini(command) {
         const data = await response.json();
 
         if (response.status === 401) {
+
             jarvisToken = "";
+
             return "Access denied, Sir. Incorrect token.";
         }
 
         if (!response.ok) {
+
             return "AI error: " + data.error +
                 (data.code ? " (" + data.code + ")" : "");
         }
@@ -235,19 +289,24 @@ async function askGemini(command) {
         return data.reply;
 
     } catch (error) {
+
         return "Connection failed, Sir.";
     }
 }
 
-/** @param {string} command */
+// JARVIS COMMAND PROCESSOR
+
 async function processCommand(command) {
 
     let answer;
-    const normalized = command.toLowerCase().trim();
+
+    const normalized =
+        command.toLowerCase().trim();
 
     if (normalized === "hello") {
 
-        answer = "Hello, Sir. How may I assist you?";
+        answer =
+            "Hello, Sir. How may I assist you?";
 
     } else if (
         normalized === "time" ||
@@ -262,31 +321,36 @@ async function processCommand(command) {
 
     } else if (normalized === "who are you") {
 
-        answer = "I am JARVIS, your personal AI assistant.";
+        answer =
+            "I am JARVIS, your personal AI assistant.";
 
     } else if (normalized === "how are you") {
 
-        answer = "All systems are functioning normally, Sir.";
+        answer =
+            "All systems are functioning normally, Sir.";
 
     } else if (normalized === "thank you") {
 
-        answer = "Always a pleasure, Sir.";
+        answer =
+            "Always a pleasure, Sir.";
 
     } else if (normalized === "shutdown") {
 
         if (isActive) activateJarvis();
+
         return;
 
     } else {
 
-        responseText.textContent = "Thinking, Sir...";
+        responseText.textContent =
+            "Thinking, Sir...";
 
         answer = await askGemini(command);
-
     }
 
     if (!isActive) return;
 
     responseText.textContent = answer;
+
     speak(answer);
 }
