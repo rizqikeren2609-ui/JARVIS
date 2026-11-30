@@ -8,10 +8,10 @@
 
     <title>JARVIS AI Assistant</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=1.5">
 </head>
 
-<body>
+<body data-state="standby">
 
     <div class="container">
 
@@ -35,27 +35,49 @@
 
             <h2 id="greeting">Welcome, Sir.</h2>
 
-            <p id="response">
-                JARVIS is waiting for your command.
-            </p>
+            <div class="response-area">
 
-            <button id="activateBtn">
-    ACTIVATE JARVIS
-            </button>
-<button id="micBtn">
-    🎙 VOICE COMMAND
-</button>
+                <p id="response" aria-live="polite">
+                    JARVIS is waiting for your command.
+                </p>
+
+                <div class="visual-feedback">
+
+                    <div id="loader" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <div id="equalizer" aria-hidden="true"></div>
+
+                </div>
+
+            </div>
+
+            <div class="controls">
+
+                <button id="activateBtn">
+                    ACTIVATE JARVIS
+                </button>
+
+                <button id="micBtn">
+                    VOICE COMMAND
+                </button>
+
+            </div>
+
         </main>
 
         <footer>
             <p id="clock">00:00:00</p>
             <p>JARVIS PERSONAL AI SYSTEM</p>
-            <p>VERSION 1.0.0</p>
+            <p>VERSION 1.5.0</p>
         </footer>
 
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=1.5"></script>
 
 </body>
 </html>
