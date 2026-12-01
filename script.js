@@ -1,6 +1,6 @@
-
 // ========================================
-// JARVIS V1.7 - WAKE WORD SYSTEM
+// JARVIS V1.7.1
+// DADDY'S HOME PROTOCOL
 // ========================================
 
 let isActive = false;
@@ -19,9 +19,8 @@ let activeRecognition = null;
 let recognitionMode = null;
 let restartTimer = null;
 let typingTimer = null;
-let pendingRequest = null;
-
 let speechTimer = null;
+let pendingRequest = null;
 let recognitionErrors = 0;
 
 // ========================================
@@ -42,6 +41,7 @@ const wakeBtn = $("wakeBtn");
 const wakeBtnText = $("wakeBtnText");
 const wakeHint = $("wakeHint");
 const wakeIndicator = $("wakeIndicator");
+const wakeIndicatorText = $("wakeIndicatorText");
 
 const equalizer = $("equalizer");
 const particles = $("particles");
@@ -62,6 +62,9 @@ const progressFill = $("progressFill");
 const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
+
+const ACTIVATION_PHRASE =
+    "Wake up Jarvis, daddy's home";
 
 // ========================================
 // CONVERSATION MEMORY
@@ -161,8 +164,7 @@ function updateWakeHUD() {
     document.body.dataset.mic =
         micListening ? "on" : "off";
 
-    wakeBtn.disabled =
-        !isActive || !SpeechRecognition;
+    wakeBtn.disabled = !SpeechRecognition;
 
     wakeBtn.setAttribute(
         "aria-pressed",
@@ -183,18 +185,26 @@ function updateWakeHUD() {
     wakeIndicator.hidden = !(
         wakeEnabled &&
         micListening &&
-        recognitionMode === "wake"
+        (
+            recognitionMode === "wake" ||
+            recognitionMode === "activation"
+        )
     );
+
+    wakeIndicatorText.textContent =
+        isActive
+            ? "AWAITING WAKE WORD"
+            : "AWAITING ACTIVATION";
 
     if (!SpeechRecognition) {
 
         wakeHint.textContent =
             "Speech recognition unavailable.";
 
-    } else if (!isActive) {
+    } else if (wakeEnabled && !isActive) {
 
         wakeHint.textContent =
-            "Activate JARVIS to enable wake word.";
+            'Say "' + ACTIVATION_PHRASE + '"';
 
     } else if (wakeEnabled) {
 
@@ -206,6 +216,11 @@ function updateWakeHUD() {
         wakeHint.textContent =
             "Enable wake word for hands-free control.";
     }
+
+    micBtn.disabled =
+        !isActive ||
+        isThinking ||
+        recognitionMode === "command";
 }
 
 function setState(state) {
@@ -344,9 +359,7 @@ fullscreenBtn.addEventListener(
 
                 } else {
 
-                    alert(
-                        "Fullscreen unavailable."
-                    );
+                    alert("Fullscreen unavailable.");
                 }
 
             } else {
@@ -506,34 +519,32 @@ function stopStartupAudio() {
     updateProgress(0);
 }
 
-function finishStartup() {
+function finishStartup(audioCompleted = false) {
 
     if (!isActive || !isStarting) return;
 
     isStarting = false;
 
-    updateProgress(100);
+    updateProgress(audioCompleted ? 100 : 0);
 
     setState("online");
 
-    showResponse(
-        "All systems are operational. How may I assist you?",
-        true
-    );
+    const greeting =
+        "Welcome home, Sir. All systems are operational.";
 
-    speak(
-        "Good day, Sir. All systems are operational."
-    );
+    showResponse(greeting, true);
+
+    speak(greeting);
 }
 
 startupAudio.addEventListener(
     "ended",
-    finishStartup
+    () => finishStartup(true)
 );
 
 startupAudio.addEventListener(
     "error",
-    finishStartup
+    () => finishStartup(false)
 );
 
 // ========================================
@@ -589,8 +600,6 @@ function stopRecognition() {
     recognitionMode = null;
     micListening = false;
 
-    micBtn.disabled = isThinking;
-
     micBtn.textContent =
         isThinking
             ? "THINKING..."
@@ -600,22 +609,21 @@ function stopRecognition() {
 }
 
 // ========================================
-// WAKE WORD RESTART SYSTEM
+// AUTOMATIC LISTENING
 // ========================================
 
 function scheduleRecognition(
-    mode = "wake",
-    delay = 700
+    mode = null,
+    delay = 900
 ) {
 
     cancelRestart();
 
     if (
-        !isActive ||
+        !wakeEnabled ||
         isStarting ||
         isThinking ||
         isSpeaking ||
-        !wakeEnabled ||
         document.hidden
     ) return;
 
@@ -627,7 +635,6 @@ function scheduleRecognition(
 
         if (
             currentSession !== sessionId ||
-            !isActive ||
             !wakeEnabled ||
             isStarting ||
             isThinking ||
@@ -636,7 +643,11 @@ function scheduleRecognition(
             document.hidden
         ) return;
 
-        startRecognition(mode);
+        const nextMode = isActive
+            ? (mode === "command" ? "command" : "wake")
+            : "activation";
+
+        startRecognition(nextMode);
 
     }, delay);
 }
@@ -658,7 +669,7 @@ function stopSpeech() {
     window.speechSynthesis?.cancel();
 }
 
-function speak(text, nextMode = "wake") {
+function speak(text, nextMode = null) {
 
     stopRecognition();
     stopSpeech();
@@ -688,7 +699,7 @@ function speak(text, nextMode = "wake") {
             isActive ? "online" : "standby"
         );
 
-        if (isActive && wakeEnabled) {
+        if (wakeEnabled) {
 
             scheduleRecognition(
                 nextMode,
@@ -741,7 +752,6 @@ function speak(text, nextMode = "wake") {
     };
 
     speech.onend = finishSpeech;
-
     speech.onerror = finishSpeech;
 
     speechTimer = setTimeout(function() {
@@ -768,99 +778,122 @@ function speak(text, nextMode = "wake") {
 }
 
 // ========================================
-// ACTIVATION SYSTEM
+// DADDY'S HOME ACTIVATION SYSTEM
 // ========================================
-
-activateBtn.addEventListener(
-    "click",
-    activateJarvis
-);
 
 function activateJarvis() {
 
+    if (isActive) return;
+
     sessionId++;
 
-    stopTyping();
     stopRecognition();
     stopSpeech();
+    stopTyping();
 
-    if (!isActive) {
+    isActive = true;
+    isThinking = false;
+    isStarting = true;
 
-        isActive = true;
-        isThinking = false;
+    recognitionErrors = 0;
 
-        wakeEnabled = false;
+    setState("startup");
 
-        setState("startup");
+    greetingText.textContent =
+        "Welcome home, Sir.";
 
-        greetingText.textContent =
-            "Welcome back, Sir.";
+    showResponse(
+        "Initializing JARVIS systems..."
+    );
 
-        showResponse(
-            "Initializing JARVIS systems..."
+    activateBtn.textContent =
+        "DEACTIVATE JARVIS";
+
+    micBtn.textContent =
+        "VOICE COMMAND";
+
+    updateProgress(0);
+
+    startupAudio.currentTime = 0;
+
+    const currentSession = sessionId;
+
+    startupAudio.play().catch(function(error) {
+
+        if (
+            currentSession !== sessionId
+        ) return;
+
+        console.log(
+            "Startup audio unavailable:",
+            error
         );
 
-        activateBtn.textContent =
-            "DEACTIVATE JARVIS";
-
-        micBtn.disabled = false;
-
-        updateProgress(0);
-
-        startupAudio.currentTime = 0;
-
-        isStarting = true;
-
-        const currentSession = sessionId;
-
-        startupAudio.play().catch(function(error) {
-
-            if (
-                currentSession !== sessionId
-            ) return;
-
-            console.log(error);
-
-            finishStartup();
-        });
-
-    } else {
-
-        isActive = false;
-        isThinking = false;
-        wakeEnabled = false;
-
-        stopStartupAudio();
-
-        if (pendingRequest) {
-
-            pendingRequest.abort();
-
-            pendingRequest = null;
-        }
-
-        setState("standby");
-
-        greetingText.textContent =
-            "Goodbye, Sir.";
-
-        showResponse(
-            "JARVIS is entering standby mode."
-        );
-
-        activateBtn.textContent =
-            "ACTIVATE JARVIS";
-
-        micBtn.disabled = false;
-
-        micBtn.textContent =
-            "VOICE COMMAND";
-
-        speak("Until next time, Sir.");
-    }
+        finishStartup(false);
+    });
 
     updateWakeHUD();
 }
+
+// ========================================
+// SHUTDOWN & AUTO STANDBY
+// ========================================
+
+function deactivateJarvis() {
+
+    if (!isActive) return;
+
+    sessionId++;
+
+    isActive = false;
+    isThinking = false;
+
+    stopRecognition();
+    stopSpeech();
+    stopTyping();
+    stopStartupAudio();
+
+    if (pendingRequest) {
+
+        pendingRequest.abort();
+
+        pendingRequest = null;
+    }
+
+    setState("standby");
+
+    greetingText.textContent =
+        "Goodbye, Sir.";
+
+    showResponse(
+        "JARVIS is entering standby mode."
+    );
+
+    activateBtn.textContent =
+        "ACTIVATE JARVIS";
+
+    micBtn.textContent =
+        "VOICE COMMAND";
+
+    updateWakeHUD();
+
+    speak("Until next time, Sir.");
+}
+
+activateBtn.addEventListener(
+    "click",
+    function() {
+
+        if (isActive) {
+
+            deactivateJarvis();
+
+        } else {
+
+            activateJarvis();
+        }
+    }
+);
 
 // ========================================
 // WAKE WORD TOGGLE
@@ -870,10 +903,7 @@ wakeBtn.addEventListener(
     "click",
     function() {
 
-        if (!isActive || !SpeechRecognition) {
-
-            return;
-        }
+        if (!SpeechRecognition) return;
 
         wakeEnabled = !wakeEnabled;
 
@@ -890,14 +920,26 @@ wakeBtn.addEventListener(
             ) {
 
                 wakeHint.textContent =
-                    "Wake word will start when JARVIS is ready.";
+                    "Wake word will start when ready.";
 
                 return;
             }
 
+            const wasListening =
+                activeRecognition !== null;
+
             stopRecognition();
 
-            startRecognition("wake");
+            if (wasListening) {
+
+                scheduleRecognition(null, 900);
+
+            } else {
+
+                startRecognition(
+                    isActive ? "wake" : "activation"
+                );
+            }
 
         } else {
 
@@ -909,7 +951,9 @@ wakeBtn.addEventListener(
                 !isSpeaking
             ) {
 
-                setState("online");
+                setState(
+                    isActive ? "online" : "standby"
+                );
 
                 showResponse(
                     "Wake word disabled, Sir."
@@ -920,8 +964,28 @@ wakeBtn.addEventListener(
 );
 
 // ========================================
-// WAKE WORD DETECTION
+// VOICE ACTIVATION PHRASE DETECTION
 // ========================================
+
+function normalizeSpeech(text) {
+
+    return text
+        .toLowerCase()
+        .replace(/[’']/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function detectActivation(transcript) {
+
+    const text = normalizeSpeech(transcript);
+
+    const pattern =
+        /\bwake\s+up\s+(?:jarvis|jar ves|jarvice|jarviss)\s+(?:daddys|daddy s|daddy is)\s+home\b/i;
+
+    return pattern.test(text);
+}
 
 function detectWakeWord(transcript) {
 
@@ -932,13 +996,11 @@ function detectWakeWord(transcript) {
 
     if (!match) return null;
 
-    const command = transcript
-        .slice(match.index + match[0].length)
-        .replace(/^[,.\s!?]+/, "")
-        .trim();
-
     return {
-        command: command
+        command: transcript
+            .slice(match.index + match[0].length)
+            .replace(/^[,.\s!?]+/, "")
+            .trim()
     };
 }
 
@@ -949,7 +1011,6 @@ function detectWakeWord(transcript) {
 function startRecognition(mode = "command") {
 
     if (
-        !isActive ||
         !SpeechRecognition ||
         activeRecognition ||
         isStarting ||
@@ -958,10 +1019,20 @@ function startRecognition(mode = "command") {
         document.hidden
     ) return;
 
-    if (mode === "wake" && !wakeEnabled) {
+    if (
+        mode === "activation" &&
+        (isActive || !wakeEnabled)
+    ) return;
 
-        return;
-    }
+    if (
+        mode !== "activation" &&
+        !isActive
+    ) return;
+
+    if (
+        mode === "wake" &&
+        !wakeEnabled
+    ) return;
 
     cancelRestart();
 
@@ -974,18 +1045,23 @@ function startRecognition(mode = "command") {
     recognitionMode = mode;
 
     recognition.lang = "en-US";
-    recognition.continuous = mode === "wake";
+
+    recognition.continuous =
+        mode !== "command";
+
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
     let receivedCommand = null;
     let wakeDetected = false;
+    let activationDetected = false;
     let recognitionError = null;
+
+    let activationBuffer = "";
 
     function validRecognition() {
 
         return (
-            isActive &&
             currentSession === sessionId &&
             activeRecognition === recognition
         );
@@ -997,15 +1073,23 @@ function startRecognition(mode = "command") {
 
         micListening = true;
 
-        if (mode === "wake") {
+        if (mode === "activation") {
+
+            setState("standby");
+
+            showResponse(
+                'Say "' +
+                ACTIVATION_PHRASE +
+                '" to activate.'
+            );
+
+        } else if (mode === "wake") {
 
             setState("wake");
 
             showResponse(
                 'Say "Hey, Jarvis" to begin.'
             );
-
-            micBtn.disabled = false;
 
             micBtn.textContent =
                 "VOICE COMMAND";
@@ -1017,8 +1101,6 @@ function startRecognition(mode = "command") {
             showResponse(
                 "Listening, Sir..."
             );
-
-            micBtn.disabled = true;
 
             micBtn.textContent =
                 "LISTENING...";
@@ -1032,6 +1114,7 @@ function startRecognition(mode = "command") {
         if (!validRecognition()) return;
 
         if (
+            activationDetected ||
             wakeDetected ||
             receivedCommand !== null
         ) return;
@@ -1055,7 +1138,23 @@ function startRecognition(mode = "command") {
 
             recognitionErrors = 0;
 
-            if (mode === "wake") {
+            if (mode === "activation") {
+
+                activationBuffer = (
+                    activationBuffer +
+                    " " +
+                    transcript
+                ).slice(-160);
+
+                if (
+                    !detectActivation(
+                        activationBuffer
+                    )
+                ) continue;
+
+                activationDetected = true;
+
+            } else if (mode === "wake") {
 
                 const detected =
                     detectWakeWord(transcript);
@@ -1092,8 +1191,6 @@ function startRecognition(mode = "command") {
         recognitionError = event.error;
 
         micListening = false;
-
-        updateWakeHUD();
 
         const fatalErrors = [
             "not-allowed",
@@ -1141,14 +1238,25 @@ function startRecognition(mode = "command") {
         recognitionMode = null;
         micListening = false;
 
-        micBtn.disabled = false;
-
         micBtn.textContent =
             "VOICE COMMAND";
 
-        setState("online");
+        setState(
+            isActive ? "online" : "standby"
+        );
 
-        if (wakeDetected) {
+        if (
+            activationDetected &&
+            wakeEnabled &&
+            !isActive
+        ) {
+
+            activateJarvis();
+
+            return;
+        }
+
+        if (wakeDetected && isActive) {
 
             if (!wakeEnabled) return;
 
@@ -1172,30 +1280,30 @@ function startRecognition(mode = "command") {
             return;
         }
 
-        if (receivedCommand) {
+        if (receivedCommand && isActive) {
 
             processCommand(receivedCommand);
 
             return;
         }
 
-        if (mode === "command") {
+        if (
+            mode === "command" &&
+            !recognitionError
+        ) {
 
-            if (!recognitionError) {
-
-                showResponse(
-                    "No command detected, Sir."
-                );
-            }
+            showResponse(
+                "No command detected, Sir."
+            );
         }
 
         if (wakeEnabled) {
 
             scheduleRecognition(
-                "wake",
+                null,
                 recognitionError === "network"
                     ? 2500
-                    : 700
+                    : 900
             );
         }
 
@@ -1212,7 +1320,9 @@ function startRecognition(mode = "command") {
 
         wakeEnabled = false;
 
-        setState("online");
+        setState(
+            isActive ? "online" : "standby"
+        );
 
         showResponse(
             "Microphone could not start. Please try again."
@@ -1230,16 +1340,7 @@ micBtn.addEventListener(
     "click",
     function() {
 
-        if (!isActive) {
-
-            showResponse(
-                "Please activate JARVIS first."
-            );
-
-            return;
-        }
-
-        if (isThinking) return;
+        if (!isActive || isThinking) return;
 
         if (!SpeechRecognition) {
 
@@ -1263,6 +1364,8 @@ micBtn.addEventListener(
         stopTyping();
         stopRecognition();
 
+        setState("online");
+
         if (wasListening) {
 
             const currentSession = sessionId;
@@ -1280,7 +1383,7 @@ micBtn.addEventListener(
                     startRecognition("command");
                 }
 
-            }, 500);
+            }, 900);
 
         } else {
 
@@ -1421,14 +1524,11 @@ async function processCommand(command) {
 
     const currentSession = sessionId;
 
-    const normalized = command
-        .toLowerCase()
-        .trim()
-        .replace(/[.!?]+$/, "");
+    const normalized = normalizeSpeech(command);
 
     setState("online");
 
-    // WAKE WORD COMMANDS
+    // WAKE WORD CONTROL
 
     if (
         normalized === "disable wake word" ||
@@ -1441,6 +1541,19 @@ async function processCommand(command) {
 
         answer =
             "Wake word disabled, Sir.";
+
+    // SHUTDOWN COMMAND
+
+    } else if (
+        normalized === "shutdown" ||
+        normalized === "shut down" ||
+        normalized === "go to sleep" ||
+        normalized === "standby"
+    ) {
+
+        deactivateJarvis();
+
+        return;
 
     // MEMORY COMMANDS
 
@@ -1509,14 +1622,6 @@ async function processCommand(command) {
         answer =
             "Always a pleasure, Sir.";
 
-    } else if (
-        normalized === "shutdown"
-    ) {
-
-        activateJarvis();
-
-        return;
-
     // GEMINI AI
 
     } else {
@@ -1548,8 +1653,6 @@ async function processCommand(command) {
             ) {
 
                 isThinking = false;
-
-                micBtn.disabled = false;
 
                 micBtn.textContent =
                     "VOICE COMMAND";
@@ -1585,13 +1688,14 @@ document.addEventListener(
             stopRecognition();
 
             if (
-                isActive &&
                 !isStarting &&
                 !isThinking &&
                 !isSpeaking
             ) {
 
-                setState("online");
+                setState(
+                    isActive ? "online" : "standby"
+                );
 
                 showResponse(
                     "Wake word paused. Enable it again to continue."
@@ -1614,8 +1718,12 @@ updateWakeHUD();
 
 setState("standby");
 
-console.log("JARVIS V1.7 ONLINE");
-console.log("CINEMATIC HUD READY");
-console.log("WAKE WORD SYSTEM READY");
+showResponse(
+    "Enable wake word to activate JARVIS by voice."
+);
+
+console.log("JARVIS V1.7.1 ONLINE");
+console.log("DADDY'S HOME PROTOCOL READY");
+console.log("VOICE ACTIVATION READY");
+console.log("AUTO STANDBY READY");
 console.log("CONVERSATION MEMORY READY");
-console.log("VOICE COMMAND SYSTEM READY");
