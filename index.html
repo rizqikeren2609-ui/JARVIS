@@ -13,11 +13,13 @@
 
     <title>JARVIS AI Assistant</title>
 
-    <link rel="stylesheet" href="style.css?v=1.7">
+    <link rel="stylesheet" href="style.css?v=1.7.1">
 
 </head>
 
-<body data-state="standby">
+<body data-state="standby"
+      data-wake="off"
+      data-mic="off">
 
     <!-- BACKGROUND EFFECTS -->
 
@@ -192,7 +194,7 @@
 
                 <p id="response" aria-live="polite">
 
-                    JARVIS is waiting for your command.
+                    Enable wake word to activate JARVIS by voice.
 
                 </p>
 
@@ -221,7 +223,11 @@
 
                         <span class="wake-dot"></span>
 
-                        <span>AWAITING WAKE WORD</span>
+                        <span id="wakeIndicatorText">
+
+                            AWAITING WAKE WORD
+
+                        </span>
 
                     </div>
 
@@ -263,18 +269,18 @@
                 </button>
 
                 <button id="micBtn"
-                        type="button">
+                        type="button"
+                        disabled>
 
                     VOICE COMMAND
 
                 </button>
 
-                <!-- WAKE WORD TOGGLE -->
+                <!-- VOICE ACTIVATION TOGGLE -->
 
                 <button id="wakeBtn"
                         type="button"
-                        aria-pressed="false"
-                        disabled>
+                        aria-pressed="false">
 
                     <span id="wakeBtnText">
 
@@ -286,7 +292,7 @@
 
                 <p id="wakeHint">
 
-                    Activate JARVIS to enable wake word.
+                    Enable wake word to activate JARVIS by voice.
 
                 </p>
 
@@ -304,13 +310,13 @@
 
             <p>JARVIS PERSONAL AI SYSTEM</p>
 
-            <p>VERSION 1.7.0</p>
+            <p>VERSION 1.7.1</p>
 
         </footer>
 
     </div>
 
-    <script src="script.js?v=1.7"></script>
+    <script src="script.js?v=1.7.1"></script>
 
 </body>
 
