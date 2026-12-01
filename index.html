@@ -13,7 +13,7 @@
 
     <title>JARVIS AI Assistant</title>
 
-    <link rel="stylesheet" href="style.css?v=1.6">
+    <link rel="stylesheet" href="style.css?v=1.7">
 
 </head>
 
@@ -104,6 +104,18 @@
 
                     </div>
 
+                    <div class="hud-divider"></div>
+
+                    <div class="hud-item">
+
+                        <span>WAKE WORD</span>
+
+                        <strong id="hudWake">
+                            OFF
+                        </strong>
+
+                    </div>
+
                 </div>
 
                 <!-- MAIN REACTOR -->
@@ -150,6 +162,18 @@
 
                     </div>
 
+                    <div class="hud-divider"></div>
+
+                    <div class="hud-item">
+
+                        <span>MIC</span>
+
+                        <strong id="hudMic">
+                            OFF
+                        </strong>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -191,6 +215,16 @@
                     <div id="equalizer"
                          aria-hidden="true"></div>
 
+                    <!-- WAKE WORD INDICATOR -->
+
+                    <div id="wakeIndicator" hidden>
+
+                        <span class="wake-dot"></span>
+
+                        <span>AWAITING WAKE WORD</span>
+
+                    </div>
+
                 </div>
 
                 <!-- STARTUP PROGRESS -->
@@ -221,17 +255,40 @@
 
             <div class="controls">
 
-                <button id="activateBtn">
+                <button id="activateBtn"
+                        type="button">
 
                     ACTIVATE JARVIS
 
                 </button>
 
-                <button id="micBtn">
+                <button id="micBtn"
+                        type="button">
 
                     VOICE COMMAND
 
                 </button>
+
+                <!-- WAKE WORD TOGGLE -->
+
+                <button id="wakeBtn"
+                        type="button"
+                        aria-pressed="false"
+                        disabled>
+
+                    <span id="wakeBtnText">
+
+                        WAKE WORD: OFF
+
+                    </span>
+
+                </button>
+
+                <p id="wakeHint">
+
+                    Activate JARVIS to enable wake word.
+
+                </p>
 
             </div>
 
@@ -247,13 +304,13 @@
 
             <p>JARVIS PERSONAL AI SYSTEM</p>
 
-            <p>VERSION 1.6.0</p>
+            <p>VERSION 1.7.0</p>
 
         </footer>
 
     </div>
 
-    <script src="script.js?v=1.6"></script>
+    <script src="script.js?v=1.7"></script>
 
 </body>
 
