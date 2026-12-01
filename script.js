@@ -1,6 +1,8 @@
+
 // ========================================
-// JARVIS V1.7.1
+// JARVIS V1.7.2
 // DADDY'S HOME PROTOCOL
+// SPEECH DETECTION FIX
 // ========================================
 
 let isActive = false;
@@ -22,6 +24,9 @@ let typingTimer = null;
 let speechTimer = null;
 let pendingRequest = null;
 let recognitionErrors = 0;
+
+let activationBuffer = "";
+let lastActivationTime = 0;
 
 // ========================================
 // HTML ELEMENTS
@@ -59,12 +64,46 @@ const startupProgress = $("startupProgress");
 const progressPercent = $("progressPercent");
 const progressFill = $("progressFill");
 
+const speechDebug = $("speechDebug");
+const liveTranscript = $("liveTranscript");
+const detectionStatus = $("detectionStatus");
+
 const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
 const ACTIVATION_PHRASE =
     "Wake up Jarvis, daddy's home";
+
+// ========================================
+// SPEECH DEBUG SYSTEM
+// ========================================
+
+function debugSpeech(text, status, result = "") {
+
+    if (!speechDebug) return;
+
+    speechDebug.hidden = false;
+
+    speechDebug.dataset.result = result;
+
+    if (liveTranscript) {
+        liveTranscript.textContent = text;
+    }
+
+    if (detectionStatus) {
+        detectionStatus.textContent = status;
+    }
+
+    console.log("Speech Debug:", text, status);
+}
+
+function hideSpeechDebug() {
+
+    if (speechDebug) {
+        speechDebug.hidden = true;
+    }
+}
 
 // ========================================
 // CONVERSATION MEMORY
@@ -153,7 +192,7 @@ function clearMemory() {
 }
 
 // ========================================
-// DYNAMIC HUD SYSTEM
+// HUD SYSTEM
 // ========================================
 
 function updateWakeHUD() {
@@ -191,10 +230,13 @@ function updateWakeHUD() {
         )
     );
 
-    wakeIndicatorText.textContent =
-        isActive
-            ? "AWAITING WAKE WORD"
-            : "AWAITING ACTIVATION";
+    if (wakeIndicatorText) {
+
+        wakeIndicatorText.textContent =
+            isActive
+                ? "AWAITING WAKE WORD"
+                : "AWAITING ACTIVATION";
+    }
 
     if (!SpeechRecognition) {
 
@@ -349,18 +391,8 @@ fullscreenBtn.addEventListener(
 
             if (!document.fullscreenElement) {
 
-                if (
-                    document.documentElement
-                        .requestFullscreen
-                ) {
-
-                    await document.documentElement
-                        .requestFullscreen();
-
-                } else {
-
-                    alert("Fullscreen unavailable.");
-                }
+                await document.documentElement
+                    .requestFullscreen();
 
             } else {
 
@@ -463,7 +495,7 @@ function showResponse(text, animated = false) {
 }
 
 // ========================================
-// STARTUP AUDIO SYSTEM
+// STARTUP AUDIO
 // ========================================
 
 const startupAudio = new Audio(
@@ -580,12 +612,15 @@ function stopRecognition() {
 
         const recognition = activeRecognition;
 
+        activeRecognition = null;
+
         recognition.onstart = null;
         recognition.onresult = null;
         recognition.onerror = null;
         recognition.onend = null;
-
-        activeRecognition = null;
+        recognition.onspeechstart = null;
+        recognition.onaudiostart = null;
+        recognition.onspeechend = null;
 
         try {
 
@@ -614,7 +649,7 @@ function stopRecognition() {
 
 function scheduleRecognition(
     mode = null,
-    delay = 900
+    delay = 1000
 ) {
 
     cancelRestart();
@@ -653,7 +688,7 @@ function scheduleRecognition(
 }
 
 // ========================================
-// JARVIS SPEECH SYSTEM
+// SPEECH SYNTHESIS
 // ========================================
 
 function stopSpeech() {
@@ -703,7 +738,7 @@ function speak(text, nextMode = null) {
 
             scheduleRecognition(
                 nextMode,
-                900
+                1000
             );
         }
     }
@@ -778,7 +813,7 @@ function speak(text, nextMode = null) {
 }
 
 // ========================================
-// DADDY'S HOME ACTIVATION SYSTEM
+// ACTIVATION SYSTEM
 // ========================================
 
 function activateJarvis() {
@@ -796,6 +831,10 @@ function activateJarvis() {
     isStarting = true;
 
     recognitionErrors = 0;
+    activationBuffer = "";
+    lastActivationTime = 0;
+
+    hideSpeechDebug();
 
     setState("startup");
 
@@ -836,7 +875,7 @@ function activateJarvis() {
 }
 
 // ========================================
-// SHUTDOWN & AUTO STANDBY
+// SHUTDOWN SYSTEM
 // ========================================
 
 function deactivateJarvis() {
@@ -847,6 +886,9 @@ function deactivateJarvis() {
 
     isActive = false;
     isThinking = false;
+
+    activationBuffer = "";
+    lastActivationTime = 0;
 
     stopRecognition();
     stopSpeech();
@@ -908,10 +950,18 @@ wakeBtn.addEventListener(
         wakeEnabled = !wakeEnabled;
 
         recognitionErrors = 0;
+        activationBuffer = "";
+        lastActivationTime = 0;
 
         updateWakeHUD();
 
         if (wakeEnabled) {
+
+            debugSpeech(
+                "Waiting for speech...",
+                "INITIALIZING MICROPHONE",
+                "listening"
+            );
 
             if (
                 isStarting ||
@@ -932,7 +982,7 @@ wakeBtn.addEventListener(
 
             if (wasListening) {
 
-                scheduleRecognition(null, 900);
+                scheduleRecognition(null, 1000);
 
             } else {
 
@@ -944,6 +994,7 @@ wakeBtn.addEventListener(
         } else {
 
             stopRecognition();
+            hideSpeechDebug();
 
             if (
                 !isStarting &&
@@ -964,7 +1015,7 @@ wakeBtn.addEventListener(
 );
 
 // ========================================
-// VOICE ACTIVATION PHRASE DETECTION
+// FLEXIBLE SPEECH DETECTION
 // ========================================
 
 function normalizeSpeech(text) {
@@ -982,7 +1033,7 @@ function detectActivation(transcript) {
     const text = normalizeSpeech(transcript);
 
     const pattern =
-        /\bwake\s+up\s+(?:jarvis|jar ves|jarvice|jarviss)\s+(?:daddys|daddy s|daddy is)\s+home\b/i;
+        /\bwake\s*up\s+(?:jarvis|jar ves|jar viss|jar vice|jarvice|jarviss|jarvus|jervis|jarv is|javis)\s+(?:daddys|daddy s|daddy is|daddies|daddy|daddys at|daddy is at)\s+home\b/i;
 
     return pattern.test(text);
 }
@@ -990,13 +1041,14 @@ function detectActivation(transcript) {
 function detectWakeWord(transcript) {
 
     const pattern =
-        /\b(?:hey|hi|hello|okay|ok)\s*[, ]*\s*(?:jarvis|jar ves|jarvice|jarviss)\b/i;
+        /\b(?:hey|hi|hello|okay|ok)\s*[, ]*\s*(?:jarvis|jar ves|jarvice|jarviss|jarvus|jervis|javis)\b/i;
 
     const match = transcript.match(pattern);
 
     if (!match) return null;
 
     return {
+
         command: transcript
             .slice(match.index + match[0].length)
             .replace(/^[,.\s!?]+/, "")
@@ -1005,7 +1057,7 @@ function detectWakeWord(transcript) {
 }
 
 // ========================================
-// SPEECH RECOGNITION SYSTEM
+// SPEECH RECOGNITION ENGINE
 // ========================================
 
 function startRecognition(mode = "command") {
@@ -1046,18 +1098,20 @@ function startRecognition(mode = "command") {
 
     recognition.lang = "en-US";
 
-    recognition.continuous =
-        mode !== "command";
+    // Single-utterance mode for mobile Chrome.
+    // Recognition restarts automatically.
 
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
+
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
 
     let receivedCommand = null;
     let wakeDetected = false;
     let activationDetected = false;
     let recognitionError = null;
-
-    let activationBuffer = "";
+    let completed = false;
+    let stopTimer = null;
 
     function validRecognition() {
 
@@ -1065,6 +1119,120 @@ function startRecognition(mode = "command") {
             currentSession === sessionId &&
             activeRecognition === recognition
         );
+    }
+
+    function completeRecognition() {
+
+        if (
+            completed ||
+            !validRecognition()
+        ) return;
+
+        completed = true;
+
+        clearTimeout(stopTimer);
+
+        activeRecognition = null;
+        recognitionMode = null;
+        micListening = false;
+
+        micBtn.textContent =
+            "VOICE COMMAND";
+
+        setState(
+            isActive ? "online" : "standby"
+        );
+
+        if (
+            activationDetected &&
+            wakeEnabled &&
+            !isActive
+        ) {
+
+            activateJarvis();
+
+            return;
+        }
+
+        if (wakeDetected && isActive) {
+
+            if (!wakeEnabled) return;
+
+            if (receivedCommand) {
+
+                processCommand(receivedCommand);
+
+            } else {
+
+                showResponse("Yes, Sir?", true);
+
+                speak("Yes, Sir?", "command");
+            }
+
+            return;
+        }
+
+        if (receivedCommand && isActive) {
+
+            processCommand(receivedCommand);
+
+            return;
+        }
+
+        if (
+            mode === "command" &&
+            !recognitionError
+        ) {
+
+            showResponse(
+                "No command detected, Sir."
+            );
+        }
+
+        if (wakeEnabled) {
+
+            scheduleRecognition(
+                null,
+                recognitionError === "network"
+                    ? 3000
+                    : 800
+            );
+        }
+
+        updateWakeHUD();
+    }
+
+    function requestRecognitionStop() {
+
+        if (stopTimer) return;
+
+        try {
+
+            recognition.stop();
+
+        } catch (error) {
+
+            console.log(error);
+        }
+
+        // Fallback if Chrome fails to emit onend.
+
+        stopTimer = setTimeout(function() {
+
+            if (!validRecognition()) return;
+
+            try {
+
+                recognition.abort();
+
+            } catch (error) {
+
+                console.log(error);
+            }
+
+            completeRecognition();
+
+        }, 1800);
     }
 
     recognition.onstart = function() {
@@ -1091,9 +1259,6 @@ function startRecognition(mode = "command") {
                 'Say "Hey, Jarvis" to begin.'
             );
 
-            micBtn.textContent =
-                "VOICE COMMAND";
-
         } else {
 
             setState("listening");
@@ -1106,7 +1271,37 @@ function startRecognition(mode = "command") {
                 "LISTENING...";
         }
 
+        debugSpeech(
+            liveTranscript?.textContent ||
+                "Waiting for speech...",
+            "MICROPHONE LISTENING",
+            "listening"
+        );
+
         updateWakeHUD();
+    };
+
+    recognition.onaudiostart = function() {
+
+        if (!validRecognition()) return;
+
+        debugSpeech(
+            liveTranscript?.textContent ||
+                "Waiting for speech...",
+            "AUDIO CAPTURE ACTIVE",
+            "listening"
+        );
+    };
+
+    recognition.onspeechstart = function() {
+
+        if (!validRecognition()) return;
+
+        debugSpeech(
+            "Receiving your voice...",
+            "VOICE DETECTED",
+            "listening"
+        );
     };
 
     recognition.onresult = function(event) {
@@ -1125,62 +1320,152 @@ function startRecognition(mode = "command") {
             i++
         ) {
 
-            if (!event.results[i].isFinal) {
-
-                continue;
-            }
+            const result = event.results[i];
 
             const transcript =
-                event.results[i][0]
-                    .transcript.trim();
+                result[0].transcript.trim();
 
             if (!transcript) continue;
+
+            debugSpeech(
+                transcript,
+                result.isFinal
+                    ? "TRANSCRIPT RECEIVED"
+                    : "RECOGNIZING SPEECH...",
+                "listening"
+            );
+
+            if (!result.isFinal) continue;
 
             recognitionErrors = 0;
 
             if (mode === "activation") {
 
-                activationBuffer = (
-                    activationBuffer +
-                    " " +
-                    transcript
-                ).slice(-160);
+                const now = Date.now();
 
                 if (
-                    !detectActivation(
-                        activationBuffer
-                    )
-                ) continue;
+                    now - lastActivationTime > 10000
+                ) {
+
+                    activationBuffer = "";
+                }
+
+                lastActivationTime = now;
+
+                let matched = false;
+
+                for (
+                    let a = 0;
+                    a < result.length;
+                    a++
+                ) {
+
+                    const alternative =
+                        result[a].transcript.trim();
+
+                    const combined = (
+                        activationBuffer +
+                        " " +
+                        alternative
+                    ).slice(-200);
+
+                    if (
+                        detectActivation(alternative) ||
+                        detectActivation(combined)
+                    ) {
+
+                        matched = true;
+
+                        debugSpeech(
+                            combined.trim(),
+                            "ACTIVATION PHRASE MATCHED",
+                            "matched"
+                        );
+
+                        break;
+                    }
+                }
+
+                if (!matched) {
+
+                    activationBuffer = (
+                        activationBuffer +
+                        " " +
+                        transcript
+                    ).slice(-200);
+
+                    debugSpeech(
+                        transcript,
+                        "PHRASE NOT MATCHED - TRY AGAIN",
+                        "listening"
+                    );
+
+                    continue;
+                }
 
                 activationDetected = true;
 
+                requestRecognitionStop();
+
+                return;
+
             } else if (mode === "wake") {
 
-                const detected =
-                    detectWakeWord(transcript);
+                let detected = null;
 
-                if (!detected) continue;
+                for (
+                    let a = 0;
+                    a < result.length;
+                    a++
+                ) {
+
+                    detected = detectWakeWord(
+                        result[a].transcript.trim()
+                    );
+
+                    if (detected) break;
+                }
+
+                if (!detected) {
+
+                    debugSpeech(
+                        transcript,
+                        "WAITING FOR HEY JARVIS",
+                        "listening"
+                    );
+
+                    continue;
+                }
 
                 wakeDetected = true;
 
                 receivedCommand =
                     detected.command;
 
+                debugSpeech(
+                    transcript,
+                    "WAKE WORD MATCHED",
+                    "matched"
+                );
+
+                requestRecognitionStop();
+
+                return;
+
             } else {
 
                 receivedCommand = transcript;
+
+                debugSpeech(
+                    transcript,
+                    "COMMAND RECEIVED",
+                    "matched"
+                );
+
+                requestRecognitionStop();
+
+                return;
             }
-
-            try {
-
-                recognition.stop();
-
-            } catch (error) {
-
-                console.log(error);
-            }
-
-            break;
         }
     };
 
@@ -1191,6 +1476,14 @@ function startRecognition(mode = "command") {
         recognitionError = event.error;
 
         micListening = false;
+
+        debugSpeech(
+            liveTranscript?.textContent ||
+                "No transcript received",
+            "MICROPHONE: " +
+                event.error.toUpperCase(),
+            "error"
+        );
 
         const fatalErrors = [
             "not-allowed",
@@ -1228,87 +1521,11 @@ function startRecognition(mode = "command") {
         }
 
         updateWakeHUD();
+
+        requestRecognitionStop();
     };
 
-    recognition.onend = function() {
-
-        if (!validRecognition()) return;
-
-        activeRecognition = null;
-        recognitionMode = null;
-        micListening = false;
-
-        micBtn.textContent =
-            "VOICE COMMAND";
-
-        setState(
-            isActive ? "online" : "standby"
-        );
-
-        if (
-            activationDetected &&
-            wakeEnabled &&
-            !isActive
-        ) {
-
-            activateJarvis();
-
-            return;
-        }
-
-        if (wakeDetected && isActive) {
-
-            if (!wakeEnabled) return;
-
-            if (receivedCommand) {
-
-                processCommand(receivedCommand);
-
-            } else {
-
-                showResponse(
-                    "Yes, Sir?",
-                    true
-                );
-
-                speak(
-                    "Yes, Sir?",
-                    "command"
-                );
-            }
-
-            return;
-        }
-
-        if (receivedCommand && isActive) {
-
-            processCommand(receivedCommand);
-
-            return;
-        }
-
-        if (
-            mode === "command" &&
-            !recognitionError
-        ) {
-
-            showResponse(
-                "No command detected, Sir."
-            );
-        }
-
-        if (wakeEnabled) {
-
-            scheduleRecognition(
-                null,
-                recognitionError === "network"
-                    ? 2500
-                    : 900
-            );
-        }
-
-        updateWakeHUD();
-    };
+    recognition.onend = completeRecognition;
 
     try {
 
@@ -1322,6 +1539,12 @@ function startRecognition(mode = "command") {
 
         setState(
             isActive ? "online" : "standby"
+        );
+
+        debugSpeech(
+            error.message || "Microphone start failed",
+            "RECOGNITION START ERROR",
+            "error"
         );
 
         showResponse(
@@ -1383,7 +1606,7 @@ micBtn.addEventListener(
                     startRecognition("command");
                 }
 
-            }, 900);
+            }, 1000);
 
         } else {
 
@@ -1528,8 +1751,6 @@ async function processCommand(command) {
 
     setState("online");
 
-    // WAKE WORD CONTROL
-
     if (
         normalized === "disable wake word" ||
         normalized === "stop listening"
@@ -1537,12 +1758,12 @@ async function processCommand(command) {
 
         wakeEnabled = false;
 
+        hideSpeechDebug();
+
         updateWakeHUD();
 
         answer =
             "Wake word disabled, Sir.";
-
-    // SHUTDOWN COMMAND
 
     } else if (
         normalized === "shutdown" ||
@@ -1554,8 +1775,6 @@ async function processCommand(command) {
         deactivateJarvis();
 
         return;
-
-    // MEMORY COMMANDS
 
     } else if (
         normalized === "clear memory" ||
@@ -1578,8 +1797,6 @@ async function processCommand(command) {
             "Memory system operational, Sir. " +
             conversationHistory.length +
             " messages currently stored.";
-
-    // BASIC COMMANDS
 
     } else if (normalized === "hello") {
 
@@ -1621,8 +1838,6 @@ async function processCommand(command) {
 
         answer =
             "Always a pleasure, Sir.";
-
-    // GEMINI AI
 
     } else {
 
@@ -1674,7 +1889,7 @@ async function processCommand(command) {
 }
 
 // ========================================
-// BACKGROUND MICROPHONE SAFETY
+// MICROPHONE PRIVACY
 // ========================================
 
 document.addEventListener(
@@ -1685,7 +1900,11 @@ document.addEventListener(
 
             wakeEnabled = false;
 
+            activationBuffer = "";
+            lastActivationTime = 0;
+
             stopRecognition();
+            hideSpeechDebug();
 
             if (
                 !isStarting &&
@@ -1716,14 +1935,17 @@ updateProgress(0);
 updateMemoryHUD();
 updateWakeHUD();
 
+hideSpeechDebug();
+
 setState("standby");
 
 showResponse(
     "Enable wake word to activate JARVIS by voice."
 );
 
-console.log("JARVIS V1.7.1 ONLINE");
+console.log("JARVIS V1.7.2 ONLINE");
 console.log("DADDY'S HOME PROTOCOL READY");
-console.log("VOICE ACTIVATION READY");
+console.log("FLEXIBLE SPEECH DETECTION READY");
+console.log("LIVE SPEECH TRANSCRIPT READY");
 console.log("AUTO STANDBY READY");
 console.log("CONVERSATION MEMORY READY");
