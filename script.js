@@ -1,8 +1,8 @@
 
 // ========================================
-// JARVIS V1.7.2
+// JARVIS V1.8.0
+// CONTINUOUS CONVERSATION SYSTEM
 // DADDY'S HOME PROTOCOL
-// SPEECH DETECTION FIX
 // ========================================
 
 let isActive = false;
@@ -12,6 +12,7 @@ let isSpeaking = false;
 
 let wakeEnabled = false;
 let micListening = false;
+let conversationActive = false;
 
 let jarvisToken = "";
 let sessionId = 0;
@@ -19,14 +20,23 @@ let speechId = 0;
 
 let activeRecognition = null;
 let recognitionMode = null;
+
 let restartTimer = null;
 let typingTimer = null;
 let speechTimer = null;
+let conversationInterval = null;
+let conversationDeadline = 0;
+
 let pendingRequest = null;
 let recognitionErrors = 0;
 
 let activationBuffer = "";
 let lastActivationTime = 0;
+
+const CONVERSATION_TIMEOUT = 15000;
+
+const ACTIVATION_PHRASE =
+    "Wake up Jarvis, daddy's home";
 
 // ========================================
 // HTML ELEMENTS
@@ -36,6 +46,7 @@ const $ = id => document.getElementById(id);
 
 const statusText = $("status");
 const responseText = $("response");
+const responseScroll = $("responseScroll");
 const greetingText = $("greeting");
 
 const activateBtn = $("activateBtn");
@@ -45,6 +56,7 @@ const fullscreenBtn = $("fullscreenBtn");
 const wakeBtn = $("wakeBtn");
 const wakeBtnText = $("wakeBtnText");
 const wakeHint = $("wakeHint");
+
 const wakeIndicator = $("wakeIndicator");
 const wakeIndicatorText = $("wakeIndicatorText");
 
@@ -68,41 +80,33 @@ const speechDebug = $("speechDebug");
 const liveTranscript = $("liveTranscript");
 const detectionStatus = $("detectionStatus");
 
+const conversationPanel = $("conversationPanel");
+const conversationStatus = $("conversationStatus");
+const conversationFill = $("conversationFill");
+const conversationTimer = $("conversationTimer");
+
 const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
-const ACTIVATION_PHRASE =
-    "Wake up Jarvis, daddy's home";
-
 // ========================================
-// SPEECH DEBUG SYSTEM
+// SPEECH DEBUG
 // ========================================
 
 function debugSpeech(text, status, result = "") {
 
-    if (!speechDebug) return;
-
     speechDebug.hidden = false;
-
     speechDebug.dataset.result = result;
 
-    if (liveTranscript) {
-        liveTranscript.textContent = text;
-    }
+    liveTranscript.textContent = text;
+    detectionStatus.textContent = status;
 
-    if (detectionStatus) {
-        detectionStatus.textContent = status;
-    }
-
-    console.log("Speech Debug:", text, status);
+    console.log("Speech:", text, status);
 }
 
 function hideSpeechDebug() {
 
-    if (speechDebug) {
-        speechDebug.hidden = true;
-    }
+    speechDebug.hidden = true;
 }
 
 // ========================================
@@ -167,7 +171,7 @@ function saveMemory(command, answer) {
 
     } catch (error) {
 
-        console.log("Memory storage unavailable");
+        console.log("Memory unavailable");
     }
 
     updateMemoryHUD();
@@ -203,6 +207,9 @@ function updateWakeHUD() {
     document.body.dataset.mic =
         micListening ? "on" : "off";
 
+    document.body.dataset.conversation =
+        conversationActive ? "on" : "off";
+
     wakeBtn.disabled = !SpeechRecognition;
 
     wakeBtn.setAttribute(
@@ -230,18 +237,20 @@ function updateWakeHUD() {
         )
     );
 
-    if (wakeIndicatorText) {
-
-        wakeIndicatorText.textContent =
-            isActive
-                ? "AWAITING WAKE WORD"
-                : "AWAITING ACTIVATION";
-    }
+    wakeIndicatorText.textContent =
+        isActive
+            ? "AWAITING WAKE WORD"
+            : "AWAITING ACTIVATION";
 
     if (!SpeechRecognition) {
 
         wakeHint.textContent =
             "Speech recognition unavailable.";
+
+    } else if (conversationActive) {
+
+        wakeHint.textContent =
+            "Speak naturally, Sir.";
 
     } else if (wakeEnabled && !isActive) {
 
@@ -262,7 +271,8 @@ function updateWakeHUD() {
     micBtn.disabled =
         !isActive ||
         isThinking ||
-        recognitionMode === "command";
+        recognitionMode === "command" ||
+        recognitionMode === "followup";
 }
 
 function setState(state) {
@@ -275,6 +285,7 @@ function setState(state) {
         online: "SYSTEM ONLINE",
         wake: "AWAITING WAKE WORD",
         listening: "SYSTEM LISTENING",
+        conversation: "CONVERSATION MODE",
         thinking: "PROCESSING REQUEST",
         speaking: "SYSTEM SPEAKING"
     };
@@ -301,6 +312,7 @@ function setState(state) {
 
     const voiceStates = {
         listening: "LISTENING",
+        conversation: "LISTENING",
         speaking: "SPEAKING",
         startup: "STARTUP"
     };
@@ -380,7 +392,7 @@ for (let i = 0; i < 19; i++) {
 }
 
 // ========================================
-// FULLSCREEN SYSTEM
+// FULLSCREEN
 // ========================================
 
 fullscreenBtn.addEventListener(
@@ -401,9 +413,7 @@ fullscreenBtn.addEventListener(
 
         } catch (error) {
 
-            alert(
-                "Fullscreen unavailable in this browser."
-            );
+            alert("Fullscreen unavailable.");
         }
     }
 );
@@ -431,7 +441,7 @@ document.addEventListener(
 );
 
 // ========================================
-// TYPEWRITER EFFECT
+// TYPEWRITER RESPONSE
 // ========================================
 
 function stopTyping() {
@@ -446,6 +456,8 @@ function stopTyping() {
 function showResponse(text, animated = false) {
 
     stopTyping();
+
+    responseScroll.scrollTop = 0;
 
     const reducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
@@ -551,13 +563,13 @@ function stopStartupAudio() {
     updateProgress(0);
 }
 
-function finishStartup(audioCompleted = false) {
+function finishStartup(completed = false) {
 
     if (!isActive || !isStarting) return;
 
     isStarting = false;
 
-    updateProgress(audioCompleted ? 100 : 0);
+    updateProgress(completed ? 100 : 0);
 
     setState("online");
 
@@ -566,7 +578,7 @@ function finishStartup(audioCompleted = false) {
 
     showResponse(greeting, true);
 
-    speak(greeting);
+    speak(greeting, false);
 }
 
 startupAudio.addEventListener(
@@ -592,6 +604,98 @@ function updateClock() {
 setInterval(updateClock, 1000);
 
 updateClock();
+
+// ========================================
+// CONVERSATION TIMEOUT SYSTEM
+// ========================================
+
+function pauseConversationTimer() {
+
+    clearInterval(conversationInterval);
+
+    conversationInterval = null;
+    conversationDeadline = 0;
+
+    conversationPanel.hidden = true;
+}
+
+function endConversation() {
+
+    pauseConversationTimer();
+
+    conversationActive = false;
+
+    updateWakeHUD();
+}
+
+function startConversationTimer() {
+
+    if (
+        !isActive ||
+        !wakeEnabled ||
+        !conversationActive
+    ) return;
+
+    pauseConversationTimer();
+
+    conversationDeadline =
+        Date.now() + CONVERSATION_TIMEOUT;
+
+    conversationPanel.hidden = false;
+
+    conversationStatus.textContent =
+        "AWAITING FOLLOW-UP";
+
+    function tick() {
+
+        const remaining = Math.max(
+            0,
+            conversationDeadline - Date.now()
+        );
+
+        const seconds =
+            Math.ceil(remaining / 1000);
+
+        conversationTimer.textContent =
+            "Conversation timeout: " +
+            seconds + "s";
+
+        conversationFill.style.width =
+            remaining /
+            CONVERSATION_TIMEOUT * 100 + "%";
+
+        if (remaining <= 0) {
+
+            endConversation();
+
+            stopRecognition();
+
+            setState("online");
+
+            scheduleRecognition(800);
+        }
+    }
+
+    conversationInterval =
+        setInterval(tick, 200);
+
+    tick();
+}
+
+function beginConversation() {
+
+    if (
+        !isActive ||
+        !wakeEnabled ||
+        document.hidden
+    ) return;
+
+    conversationActive = true;
+
+    updateWakeHUD();
+
+    scheduleRecognition(700);
+}
 
 // ========================================
 // MICROPHONE CONTROL
@@ -644,13 +748,10 @@ function stopRecognition() {
 }
 
 // ========================================
-// AUTOMATIC LISTENING
+// AUTOMATIC RECOGNITION
 // ========================================
 
-function scheduleRecognition(
-    mode = null,
-    delay = 1000
-) {
+function scheduleRecognition(delay = 800) {
 
     cancelRestart();
 
@@ -678,9 +779,20 @@ function scheduleRecognition(
             document.hidden
         ) return;
 
-        const nextMode = isActive
-            ? (mode === "command" ? "command" : "wake")
-            : "activation";
+        let nextMode;
+
+        if (!isActive) {
+
+            nextMode = "activation";
+
+        } else if (conversationActive) {
+
+            nextMode = "followup";
+
+        } else {
+
+            nextMode = "wake";
+        }
 
         startRecognition(nextMode);
 
@@ -698,13 +810,14 @@ function stopSpeech() {
     clearTimeout(speechTimer);
 
     speechTimer = null;
-
     isSpeaking = false;
 
     window.speechSynthesis?.cancel();
 }
 
-function speak(text, nextMode = null) {
+function speak(text, continueConversation = false) {
+
+    pauseConversationTimer();
 
     stopRecognition();
     stopSpeech();
@@ -734,12 +847,22 @@ function speak(text, nextMode = null) {
             isActive ? "online" : "standby"
         );
 
-        if (wakeEnabled) {
+        if (
+            continueConversation &&
+            isActive &&
+            wakeEnabled
+        ) {
 
-            scheduleRecognition(
-                nextMode,
-                1000
-            );
+            beginConversation();
+
+        } else {
+
+            endConversation();
+
+            if (wakeEnabled) {
+
+                scheduleRecognition(1000);
+            }
         }
     }
 
@@ -822,6 +945,8 @@ function activateJarvis() {
 
     sessionId++;
 
+    endConversation();
+
     stopRecognition();
     stopSpeech();
     stopTyping();
@@ -890,6 +1015,8 @@ function deactivateJarvis() {
     activationBuffer = "";
     lastActivationTime = 0;
 
+    endConversation();
+
     stopRecognition();
     stopSpeech();
     stopTyping();
@@ -901,6 +1028,8 @@ function deactivateJarvis() {
 
         pendingRequest = null;
     }
+
+    hideSpeechDebug();
 
     setState("standby");
 
@@ -919,7 +1048,7 @@ function deactivateJarvis() {
 
     updateWakeHUD();
 
-    speak("Until next time, Sir.");
+    speak("Until next time, Sir.", false);
 }
 
 activateBtn.addEventListener(
@@ -982,7 +1111,7 @@ wakeBtn.addEventListener(
 
             if (wasListening) {
 
-                scheduleRecognition(null, 1000);
+                scheduleRecognition(1000);
 
             } else {
 
@@ -993,7 +1122,10 @@ wakeBtn.addEventListener(
 
         } else {
 
+            endConversation();
+
             stopRecognition();
+
             hideSpeechDebug();
 
             if (
@@ -1082,8 +1214,13 @@ function startRecognition(mode = "command") {
     ) return;
 
     if (
-        mode === "wake" &&
+        ["wake", "followup"].includes(mode) &&
         !wakeEnabled
+    ) return;
+
+    if (
+        mode === "followup" &&
+        !conversationActive
     ) return;
 
     cancelRestart();
@@ -1097,12 +1234,7 @@ function startRecognition(mode = "command") {
     recognitionMode = mode;
 
     recognition.lang = "en-US";
-
-    // Single-utterance mode for mobile Chrome.
-    // Recognition restarts automatically.
-
     recognition.continuous = false;
-
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
 
@@ -1158,6 +1290,8 @@ function startRecognition(mode = "command") {
 
             if (!wakeEnabled) return;
 
+            conversationActive = true;
+
             if (receivedCommand) {
 
                 processCommand(receivedCommand);
@@ -1166,7 +1300,7 @@ function startRecognition(mode = "command") {
 
                 showResponse("Yes, Sir?", true);
 
-                speak("Yes, Sir?", "command");
+                speak("Yes, Sir?", true);
             }
 
             return;
@@ -1174,9 +1308,34 @@ function startRecognition(mode = "command") {
 
         if (receivedCommand && isActive) {
 
+            pauseConversationTimer();
+
             processCommand(receivedCommand);
 
             return;
+        }
+
+        if (mode === "followup") {
+
+            if (!wakeEnabled) {
+
+                endConversation();
+
+            } else if (conversationActive) {
+
+                if (!conversationDeadline) {
+
+                    startConversationTimer();
+                }
+
+                scheduleRecognition(
+                    recognitionError === "network"
+                        ? 3000
+                        : 500
+                );
+
+                return;
+            }
         }
 
         if (
@@ -1192,7 +1351,6 @@ function startRecognition(mode = "command") {
         if (wakeEnabled) {
 
             scheduleRecognition(
-                null,
                 recognitionError === "network"
                     ? 3000
                     : 800
@@ -1205,17 +1363,6 @@ function startRecognition(mode = "command") {
     function requestRecognitionStop() {
 
         if (stopTimer) return;
-
-        try {
-
-            recognition.stop();
-
-        } catch (error) {
-
-            console.log(error);
-        }
-
-        // Fallback if Chrome fails to emit onend.
 
         stopTimer = setTimeout(function() {
 
@@ -1233,6 +1380,15 @@ function startRecognition(mode = "command") {
             completeRecognition();
 
         }, 1800);
+
+        try {
+
+            recognition.stop();
+
+        } catch (error) {
+
+            console.log(error);
+        }
     }
 
     recognition.onstart = function() {
@@ -1255,9 +1411,19 @@ function startRecognition(mode = "command") {
 
             setState("wake");
 
-            showResponse(
-                'Say "Hey, Jarvis" to begin.'
-            );
+            // Keep the previous AI answer visible.
+
+        } else if (mode === "followup") {
+
+            setState("conversation");
+
+            micBtn.textContent =
+                "LISTENING...";
+
+            if (!conversationDeadline) {
+
+                startConversationTimer();
+            }
 
         } else {
 
@@ -1272,7 +1438,7 @@ function startRecognition(mode = "command") {
         }
 
         debugSpeech(
-            liveTranscript?.textContent ||
+            liveTranscript.textContent ||
                 "Waiting for speech...",
             "MICROPHONE LISTENING",
             "listening"
@@ -1286,7 +1452,7 @@ function startRecognition(mode = "command") {
         if (!validRecognition()) return;
 
         debugSpeech(
-            liveTranscript?.textContent ||
+            liveTranscript.textContent ||
                 "Waiting for speech...",
             "AUDIO CAPTURE ACTIVE",
             "listening"
@@ -1296,6 +1462,11 @@ function startRecognition(mode = "command") {
     recognition.onspeechstart = function() {
 
         if (!validRecognition()) return;
+
+        if (mode === "followup") {
+
+            pauseConversationTimer();
+        }
 
         debugSpeech(
             "Receiving your voice...",
@@ -1396,7 +1567,7 @@ function startRecognition(mode = "command") {
 
                     debugSpeech(
                         transcript,
-                        "PHRASE NOT MATCHED - TRY AGAIN",
+                        "PHRASE NOT MATCHED",
                         "listening"
                     );
 
@@ -1454,11 +1625,24 @@ function startRecognition(mode = "command") {
 
             } else {
 
+                pauseConversationTimer();
+
                 receivedCommand = transcript;
+
+                const detected =
+                    detectWakeWord(transcript);
+
+                if (detected?.command) {
+
+                    receivedCommand =
+                        detected.command;
+                }
 
                 debugSpeech(
                     transcript,
-                    "COMMAND RECEIVED",
+                    mode === "followup"
+                        ? "FOLLOW-UP RECEIVED"
+                        : "COMMAND RECEIVED",
                     "matched"
                 );
 
@@ -1478,7 +1662,7 @@ function startRecognition(mode = "command") {
         micListening = false;
 
         debugSpeech(
-            liveTranscript?.textContent ||
+            liveTranscript.textContent ||
                 "No transcript received",
             "MICROPHONE: " +
                 event.error.toUpperCase(),
@@ -1498,6 +1682,8 @@ function startRecognition(mode = "command") {
 
             wakeEnabled = false;
 
+            endConversation();
+
             showResponse(
                 "Microphone unavailable: " +
                 event.error
@@ -1514,8 +1700,10 @@ function startRecognition(mode = "command") {
 
                 wakeEnabled = false;
 
+                endConversation();
+
                 showResponse(
-                    "Wake word paused. Please enable it again."
+                    "Wake word paused. Enable it again."
                 );
             }
         }
@@ -1537,12 +1725,15 @@ function startRecognition(mode = "command") {
 
         wakeEnabled = false;
 
+        endConversation();
+
         setState(
             isActive ? "online" : "standby"
         );
 
         debugSpeech(
-            error.message || "Microphone start failed",
+            error.message ||
+                "Microphone start failed",
             "RECOGNITION START ERROR",
             "error"
         );
@@ -1576,11 +1767,15 @@ micBtn.addEventListener(
 
         if (
             activeRecognition &&
-            recognitionMode === "command"
+            ["command", "followup"].includes(
+                recognitionMode
+            )
         ) return;
 
         const wasListening =
             activeRecognition !== null;
+
+        endConversation();
 
         stopStartupAudio();
         stopSpeech();
@@ -1614,6 +1809,26 @@ micBtn.addEventListener(
         }
     }
 );
+
+// ========================================
+// SMART AI RESPONSE
+// ========================================
+
+function buildSmartPrompt(command) {
+
+    return (
+        "Respond as JARVIS, a professional personal AI assistant. " +
+        "Address the user as Sir. " +
+        "Be natural, intelligent, concise and helpful. " +
+        "Normally answer in 1 to 3 sentences. " +
+        "Give longer explanations only when requested " +
+        "or necessary for accuracy. " +
+        "Use plain text suitable for speech synthesis. " +
+        "Do not invent information. " +
+        "Answer in the language used by the user. " +
+        "\n\nUser request: " + command
+    );
+}
 
 // ========================================
 // GEMINI AI CONNECTION
@@ -1662,7 +1877,7 @@ async function askGemini(
                 },
 
                 body: JSON.stringify({
-                    message: command,
+                    message: buildSmartPrompt(command),
                     history: conversationHistory
                 })
             }
@@ -1688,6 +1903,15 @@ async function askGemini(
         ) return "";
 
         if (!response.ok) {
+
+            if (
+                String(data.error || "")
+                    .toLowerCase()
+                    .includes("location")
+            ) {
+
+                return "Sir, the AI service is temporarily unavailable for this network location. Please try again or change networks.";
+            }
 
             return "AI error: " +
                 (data.error || response.status) +
@@ -1741,9 +1965,12 @@ async function processCommand(command) {
 
     if (!isActive || isThinking) return;
 
+    pauseConversationTimer();
+
     stopRecognition();
 
     let answer;
+    let continueConversation = wakeEnabled;
 
     const currentSession = sessionId;
 
@@ -1752,15 +1979,34 @@ async function processCommand(command) {
     setState("online");
 
     if (
+        normalized === "end conversation" ||
+        normalized === "thats all" ||
+        normalized === "that is all" ||
+        normalized === "thats all jarvis" ||
+        normalized === "stop conversation"
+    ) {
+
+        endConversation();
+
+        continueConversation = false;
+
+        answer =
+            "Very well, Sir. I will be here if you need me.";
+
+    } else if (
         normalized === "disable wake word" ||
         normalized === "stop listening"
     ) {
 
         wakeEnabled = false;
 
+        endConversation();
+
         hideSpeechDebug();
 
         updateWakeHUD();
+
+        continueConversation = false;
 
         answer =
             "Wake word disabled, Sir.";
@@ -1885,7 +2131,10 @@ async function processCommand(command) {
 
     showResponse(answer, true);
 
-    speak(answer);
+    speak(
+        answer,
+        continueConversation && wakeEnabled
+    );
 }
 
 // ========================================
@@ -1903,7 +2152,10 @@ document.addEventListener(
             activationBuffer = "";
             lastActivationTime = 0;
 
+            endConversation();
+
             stopRecognition();
+
             hideSpeechDebug();
 
             if (
@@ -1933,6 +2185,9 @@ document.addEventListener(
 updateProgress(0);
 
 updateMemoryHUD();
+
+endConversation();
+
 updateWakeHUD();
 
 hideSpeechDebug();
@@ -1943,9 +2198,13 @@ showResponse(
     "Enable wake word to activate JARVIS by voice."
 );
 
-console.log("JARVIS V1.7.2 ONLINE");
+console.log("JARVIS V1.8.0 ONLINE");
 console.log("DADDY'S HOME PROTOCOL READY");
-console.log("FLEXIBLE SPEECH DETECTION READY");
-console.log("LIVE SPEECH TRANSCRIPT READY");
-console.log("AUTO STANDBY READY");
+console.log("CONTINUOUS CONVERSATION READY");
+console.log("15 SECOND TIMEOUT READY");
+console.log("SMART RESPONSE READY");
 console.log("CONVERSATION MEMORY READY");
+
+// ========================================
+// END JARVIS V1.8.0
+// ========================================
