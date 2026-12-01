@@ -882,3 +882,267 @@ footer {
         transform: scaleY(var(--level, 0.8));
     }
 }
+/* ========================================
+   JARVIS V1.7 - WAKE WORD SYSTEM
+   ======================================== */
+
+/* WAKE WORD BUTTON */
+
+#wakeBtn {
+    width: min(270px, 90%);
+    padding: 11px 20px;
+
+    border: 1px solid #24647b;
+    border-radius: 30px;
+
+    background: rgba(0, 207, 255, 0.025);
+    color: #6bdfff;
+
+    font-size: 10px;
+    letter-spacing: 2px;
+
+    box-shadow: none;
+
+    transition: all 0.3s ease;
+}
+
+/* WAKE WORD ACTIVE */
+
+#wakeBtn[aria-pressed="true"] {
+    border-color: #00cfff;
+
+    background: rgba(0, 207, 255, 0.12);
+    color: #00eeff;
+
+    box-shadow:
+        0 0 12px #008cff,
+        inset 0 0 10px rgba(0, 207, 255, 0.1);
+}
+
+/* WAKE WORD DISABLED */
+
+#wakeBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* WAKE WORD INSTRUCTIONS */
+
+#wakeHint {
+    color: #508ba2;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    line-height: 1.5;
+    margin-top: -5px;
+    max-width: 280px;
+}
+
+/* WAKE WORD INDICATOR */
+
+#wakeIndicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    font-family: monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+
+    color: #80dfff;
+}
+
+#wakeIndicator[hidden] {
+    display: none;
+}
+
+/* WAKE WORD PULSE */
+
+.wake-dot {
+    width: 6px;
+    height: 6px;
+
+    background: #00cfff;
+    border-radius: 50%;
+
+    box-shadow: 0 0 8px #00cfff;
+
+    animation: wakePulse 1.8s infinite;
+}
+
+@keyframes wakePulse {
+    0%, 100% {
+        opacity: 0.4;
+        transform: scale(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+/* WAKE WORD HUD */
+
+#hudWake,
+#hudMic {
+    transition: color 0.3s ease;
+}
+
+body[data-wake="on"] #hudWake {
+    color: #00eeff;
+    text-shadow: 0 0 6px #00cfff;
+}
+
+body[data-mic="on"] #hudMic {
+    color: #00eeff;
+    text-shadow: 0 0 6px #00cfff;
+}
+
+/* WAITING FOR WAKE WORD */
+
+body[data-state="wake"] .status {
+    border-color: #00cfff;
+
+    animation: wakeStatusGlow
+        2.5s ease-in-out infinite;
+}
+
+@keyframes wakeStatusGlow {
+    0%, 100% {
+        box-shadow: 0 0 5px #008cff;
+    }
+
+    50% {
+        box-shadow: 0 0 15px #00cfff;
+    }
+}
+
+/* REACTOR IN WAKE MODE */
+
+body[data-state="wake"] .core {
+    animation: wakeCorePulse
+        3s ease-in-out infinite;
+}
+
+body[data-state="wake"] .outer {
+    animation-duration: 10s;
+}
+
+body[data-state="wake"] .middle {
+    animation-duration: 7s;
+}
+
+body[data-state="wake"] .inner {
+    animation-duration: 5s;
+}
+
+@keyframes wakeCorePulse {
+    0%, 100% {
+        transform: scale(0.95);
+        opacity: 0.65;
+    }
+
+    50% {
+        transform: scale(1.05);
+        opacity: 1;
+    }
+}
+
+/* COMPACT MOBILE LAYOUT */
+
+.container {
+    gap: 12px;
+}
+
+main {
+    gap: 13px;
+}
+
+.controls {
+    gap: 11px;
+}
+
+.hud-panel {
+    gap: 8px;
+}
+
+.hud-item {
+    gap: 4px;
+}
+
+/* SMALL MOBILE SCREENS */
+
+@media (max-width: 360px) {
+
+    #wakeBtn {
+        font-size: 9px;
+        padding: 10px 15px;
+    }
+
+    #wakeHint {
+        font-size: 8px;
+    }
+
+    .hud-panel {
+        gap: 6px;
+    }
+
+    .hud-item span {
+        font-size: 7px;
+        letter-spacing: 0.5px;
+    }
+
+    .hud-item strong {
+        font-size: 8px;
+    }
+}
+
+/* SHORT MOBILE SCREENS */
+
+@media (max-height: 750px) {
+
+    .container {
+        gap: 8px;
+        padding-top: 8px;
+        padding-bottom: 10px;
+    }
+
+    main {
+        gap: 10px;
+    }
+
+    .reactor {
+        max-width: 190px;
+    }
+
+    .controls {
+        gap: 10px;
+    }
+
+    .controls button {
+        padding: 10px 15px;
+    }
+
+    .hud-stage {
+        margin: 3px auto;
+    }
+
+    #wakeHint {
+        font-size: 8px;
+    }
+}
+
+/* REDUCED MOTION SUPPORT */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .wake-dot,
+    body[data-state="wake"] .core,
+    body[data-state="wake"] .status {
+        animation: none !important;
+    }
+}
+
+/* END OF JARVIS V1.7 CSS */
