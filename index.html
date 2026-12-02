@@ -3,7 +3,6 @@
 <html lang="id">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -13,8 +12,7 @@
 
     <title>JARVIS AI Assistant</title>
 
-    <link rel="stylesheet" href="style.css?v=1.8.0">
-
+    <link rel="stylesheet" href="style.css?v=1.9.0">
 </head>
 
 <body data-state="standby"
@@ -72,9 +70,7 @@
             <!-- SYSTEM STATUS -->
 
             <div class="status" id="status">
-
                 SYSTEM STANDBY
-
             </div>
 
             <!-- FUTURISTIC HUD -->
@@ -115,6 +111,20 @@
 
                         <strong id="hudWake">
                             OFF
+                        </strong>
+
+                    </div>
+
+                    <div class="hud-divider"></div>
+
+                    <!-- PERSONAL MEMORY HUD -->
+
+                    <div class="hud-item">
+
+                        <span>PERSONAL</span>
+
+                        <strong id="hudPersonalMemory">
+                            0 FACTS
                         </strong>
 
                     </div>
@@ -177,6 +187,20 @@
 
                     </div>
 
+                    <div class="hud-divider"></div>
+
+                    <!-- STORAGE STATUS -->
+
+                    <div class="hud-item">
+
+                        <span>STORAGE</span>
+
+                        <strong id="hudStorage">
+                            CHECKING
+                        </strong>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -184,16 +208,14 @@
             <!-- GREETING -->
 
             <h2 id="greeting">
-
                 Welcome, Sir.
-
             </h2>
 
             <!-- RESPONSE SYSTEM -->
 
             <div class="response-area">
 
-                <!-- SCROLLABLE AI RESPONSE -->
+                <!-- SCROLLABLE RESPONSE -->
 
                 <div id="responseScroll"
                      class="response-scroll"
@@ -209,26 +231,35 @@
 
                 </div>
 
-                <!-- COMPACT SPEECH TRANSCRIPT -->
+                <!-- PERSONAL MEMORY NOTIFICATION -->
+
+                <div id="memoryNotification"
+                     role="status"
+                     aria-live="polite"
+                     hidden>
+
+                    <span class="memory-dot"></span>
+
+                    <span id="memoryNotificationText">
+                        PERSONAL MEMORY SAVED
+                    </span>
+
+                </div>
+
+                <!-- LIVE SPEECH TRANSCRIPT -->
 
                 <div id="speechDebug" hidden>
 
                     <div class="debug-header">
-
                         LIVE SPEECH TRANSCRIPT
-
                     </div>
 
                     <p id="liveTranscript">
-
                         Waiting for speech...
-
                     </p>
 
                     <p id="detectionStatus">
-
                         MICROPHONE STANDBY
-
                     </p>
 
                 </div>
@@ -236,8 +267,6 @@
                 <!-- VISUAL FEEDBACK -->
 
                 <div class="visual-feedback">
-
-                    <!-- LOADING DOTS -->
 
                     <div id="loader"
                          aria-hidden="true">
@@ -250,23 +279,16 @@
 
                     </div>
 
-                    <!-- MINI EQUALIZER -->
-
                     <div id="equalizer"
                          aria-hidden="true">
-
                     </div>
-
-                    <!-- WAKE WORD INDICATOR -->
 
                     <div id="wakeIndicator" hidden>
 
                         <span class="wake-dot"></span>
 
                         <span id="wakeIndicatorText">
-
                             AWAITING ACTIVATION
-
                         </span>
 
                     </div>
@@ -282,9 +304,7 @@
                         <span class="conversation-dot"></span>
 
                         <span id="conversationStatus">
-
                             AWAITING FOLLOW-UP
-
                         </span>
 
                     </div>
@@ -297,9 +317,7 @@
                     </div>
 
                     <p id="conversationTimer">
-
                         Conversation timeout: 15s
-
                     </p>
 
                 </div>
@@ -313,9 +331,7 @@
                         <span>STARTUP AUDIO</span>
 
                         <span id="progressPercent">
-
                             0%
-
                         </span>
 
                     </div>
@@ -334,16 +350,12 @@
 
             <div class="controls">
 
-                <!-- MANUAL ACTIVATION -->
-
                 <button id="activateBtn"
                         type="button">
 
                     ACTIVATE JARVIS
 
                 </button>
-
-                <!-- MANUAL VOICE COMMAND -->
 
                 <button id="micBtn"
                         type="button"
@@ -353,27 +365,32 @@
 
                 </button>
 
-                <!-- WAKE WORD TOGGLE -->
-
                 <button id="wakeBtn"
                         type="button"
                         aria-pressed="false">
 
                     <span id="wakeBtnText">
-
                         WAKE WORD: OFF
-
                     </span>
 
                 </button>
-
-                <!-- WAKE WORD INSTRUCTIONS -->
 
                 <p id="wakeHint">
 
                     Enable wake word to activate JARVIS by voice.
 
                 </p>
+
+                <!-- MEMORY DASHBOARD BUTTON -->
+
+                <button id="memoryBtn"
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-controls="memoryModal">
+
+                    PERSONAL MEMORY
+
+                </button>
 
             </div>
 
@@ -389,15 +406,171 @@
 
             <p>JARVIS PERSONAL AI SYSTEM</p>
 
-            <p>VERSION 1.8.0</p>
+            <p>VERSION 1.9.0</p>
 
         </footer>
 
     </div>
 
-    <!-- JARVIS MAIN SYSTEM -->
+    <!-- PERSONAL MEMORY DASHBOARD -->
 
-    <script src="script.js?v=1.8.0"></script>
+    <dialog id="memoryModal"
+            aria-labelledby="memoryTitle">
+
+        <div class="memory-modal-content">
+
+            <div class="memory-modal-header">
+
+                <h2 id="memoryTitle">
+                    MEMORY DATABASE
+                </h2>
+
+                <button id="closeMemoryBtn"
+                        type="button"
+                        aria-label="Close memory dashboard">
+
+                    &times;
+
+                </button>
+
+            </div>
+
+            <!-- MEMORY STATISTICS -->
+
+            <div class="memory-stats">
+
+                <div class="memory-stat">
+
+                    <span>CONVERSATION</span>
+
+                    <strong id="memoryConversationCount">
+                        0
+                    </strong>
+
+                    <small>MESSAGES</small>
+
+                </div>
+
+                <div class="memory-stat">
+
+                    <span>PERSONAL</span>
+
+                    <strong id="memoryPersonalCount">
+                        0
+                    </strong>
+
+                    <small>FACTS</small>
+
+                </div>
+
+            </div>
+
+            <!-- STORAGE CAPACITY -->
+
+            <div class="memory-capacity">
+
+                <div class="memory-capacity-label">
+
+                    <span>PERSONAL STORAGE</span>
+
+                    <span id="memoryCapacityText">
+                        0 / 100
+                    </span>
+
+                </div>
+
+                <div class="memory-capacity-track">
+
+                    <div id="memoryCapacityFill"></div>
+
+                </div>
+
+            </div>
+
+            <!-- SAVED PERSONAL INFORMATION -->
+
+            <div class="memory-section-title">
+                STORED INFORMATION
+            </div>
+
+            <div id="memoryList"
+                 class="memory-list">
+
+                <p class="memory-empty">
+                    No personal information stored.
+                </p>
+
+            </div>
+
+            <!-- ADD MEMORY MANUALLY -->
+
+            <form id="memoryForm">
+
+                <label for="memoryInput">
+                    ADD PERSONAL MEMORY
+                </label>
+
+                <input id="memoryInput"
+                       type="text"
+                       maxlength="500"
+                       autocomplete="off"
+                       placeholder="My favorite superhero is Iron Man"
+                       required>
+
+                <button id="saveMemoryBtn"
+                        type="submit">
+
+                    SAVE MEMORY
+
+                </button>
+
+            </form>
+
+            <!-- MEMORY MANAGEMENT -->
+
+            <div class="memory-actions">
+
+                <button id="clearConversationBtn"
+                        type="button">
+
+                    CLEAR CHAT HISTORY
+
+                </button>
+
+                <button id="clearPersonalBtn"
+                        type="button">
+
+                    CLEAR PERSONAL MEMORY
+
+                </button>
+
+            </div>
+
+            <p id="memoryFeedback"
+               role="status"
+               aria-live="polite">
+            </p>
+
+            <p class="memory-privacy">
+
+                Memory is stored locally in this browser.
+                Personal information may be sent to the AI
+                service when used to answer your requests.
+                Do not store passwords or sensitive information.
+
+            </p>
+
+            <p class="memory-footer">
+                JARVIS LONG-TERM MEMORY SYSTEM
+            </p>
+
+        </div>
+
+    </dialog>
+
+    <!-- MAIN SYSTEM -->
+
+    <script src="script.js?v=1.9.0"></script>
 
 </body>
 
