@@ -1,0 +1,442 @@
+
+/* =========================================
+   JARVIS V1.9.2
+   VOICE SETTINGS DASHBOARD
+   ========================================= */
+
+/* VOICE SETTINGS BUTTON */
+
+#voiceSettingsBtn {
+    width: min(300px, 92%);
+    min-height: 34px;
+
+    padding: 8px 12px;
+
+    border: 1px solid #24647b;
+    border-radius: 30px;
+
+    background: rgba(0, 207, 255, 0.04);
+    color: #80dfff;
+
+    font-size: 10px;
+    letter-spacing: 2px;
+
+    box-shadow: 0 0 8px rgba(0, 207, 255, 0.15);
+
+    transition: 0.2s;
+}
+
+#voiceSettingsBtn:active {
+    background: rgba(0, 207, 255, 0.15);
+    transform: scale(0.98);
+}
+
+/* =========================================
+   VOICE SETTINGS MODAL
+   ========================================= */
+
+#voiceSettingsModal {
+    position: fixed;
+    inset: 0;
+
+    width: min(92%, 420px);
+
+    max-height: 90vh;
+    max-height: 90dvh;
+
+    margin: auto;
+    padding: 0;
+
+    border: 1px solid #00cfff;
+    border-radius: 16px;
+
+    background: #030914;
+    color: #80dfff;
+
+    box-shadow:
+        0 0 25px rgba(0, 207, 255, 0.25),
+        inset 0 0 25px rgba(0, 207, 255, 0.04);
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: #24647b #030914;
+}
+
+#voiceSettingsModal:not([open]) {
+    display: none;
+}
+
+#voiceSettingsModal::backdrop {
+    background: rgba(0, 5, 15, 0.85);
+    backdrop-filter: blur(6px);
+}
+
+#voiceSettingsModal[open] {
+    animation: voiceModalAppear 0.25s ease;
+}
+
+@keyframes voiceModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.voice-modal-content {
+    padding: 20px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 16px;
+
+    font-family: Arial, sans-serif;
+}
+
+/* =========================================
+   DASHBOARD HEADER
+   ========================================= */
+
+.voice-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+    padding-bottom: 14px;
+
+    border-bottom: 1px solid #19465c;
+}
+
+.voice-modal-header h2 {
+    color: #00cfff;
+
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 2px;
+
+    text-shadow:
+        0 0 12px rgba(0, 207, 255, 0.4);
+}
+
+#closeVoiceSettings {
+    width: 32px;
+    height: 32px;
+
+    flex-shrink: 0;
+
+    border: 1px solid #24647b;
+    border-radius: 8px;
+
+    background: transparent;
+    color: #80dfff;
+
+    font-size: 24px;
+    cursor: pointer;
+}
+
+/* =========================================
+   VOICE ENGINE SELECTOR
+   ========================================= */
+
+#voiceSettingsModal label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    color: #80dfff;
+
+    font-family: monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+#voiceSettingsModal label strong {
+    color: #00cfff;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    text-shadow:
+        0 0 8px rgba(0, 207, 255, 0.4);
+}
+
+#voiceSelect {
+    width: 100%;
+    min-height: 44px;
+
+    padding: 10px 12px;
+
+    border: 1px solid #24647b;
+    border-radius: 8px;
+
+    background: #081827;
+    color: #80dfff;
+
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+
+    color-scheme: dark;
+    outline: none;
+}
+
+#voiceSelect:focus {
+    border-color: #00cfff;
+
+    box-shadow:
+        0 0 10px rgba(0, 207, 255, 0.2);
+}
+
+#voiceSelect option {
+    background: #081827;
+    color: #80dfff;
+}
+
+/* =========================================
+   VOICE CONTROL SLIDERS
+   ========================================= */
+
+#voiceSettingsModal input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 100%;
+    height: 6px;
+
+    margin: 6px 0 10px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: linear-gradient(
+        90deg,
+        #12394b,
+        #008cff,
+        #00cfff
+    );
+
+    outline: none;
+    cursor: pointer;
+
+    accent-color: #00cfff;
+}
+
+/* CHROME AND ANDROID SLIDER */
+
+#voiceSettingsModal input[type="range"]
+::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+
+    width: 19px;
+    height: 19px;
+
+    border: 2px solid #80dfff;
+    border-radius: 50%;
+
+    background: #00cfff;
+
+    box-shadow:
+        0 0 8px #00cfff,
+        0 0 16px rgba(0, 207, 255, 0.4);
+
+    cursor: pointer;
+}
+
+/* FIREFOX SLIDER */
+
+#voiceSettingsModal input[type="range"]
+::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+
+    border: 2px solid #80dfff;
+    border-radius: 50%;
+
+    background: #00cfff;
+
+    box-shadow: 0 0 10px #00cfff;
+
+    cursor: pointer;
+}
+
+#voiceSettingsModal input[type="range"]:focus-visible {
+    outline: 2px solid #80dfff;
+    outline-offset: 6px;
+}
+
+/* =========================================
+   DASHBOARD BUTTONS
+   ========================================= */
+
+#testVoiceBtn,
+#saveVoiceBtn,
+#resetVoiceBtn {
+    width: 100%;
+    min-height: 40px;
+
+    padding: 10px 14px;
+
+    border: 1px solid #00cfff;
+    border-radius: 30px;
+
+    background: rgba(0, 207, 255, 0.05);
+    color: #00cfff;
+
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s,
+        transform 0.2s,
+        box-shadow 0.2s;
+}
+
+#testVoiceBtn {
+    box-shadow:
+        0 0 10px rgba(0, 207, 255, 0.15);
+}
+
+#saveVoiceBtn {
+    background: rgba(0, 207, 255, 0.12);
+
+    box-shadow:
+        0 0 12px rgba(0, 207, 255, 0.2);
+}
+
+#resetVoiceBtn {
+    min-height: 34px;
+
+    border-color: #24647b;
+
+    background: transparent;
+    color: #508ba2;
+
+    font-size: 10px;
+}
+
+#testVoiceBtn:active,
+#saveVoiceBtn:active,
+#resetVoiceBtn:active {
+    background: rgba(0, 207, 255, 0.2);
+
+    transform: scale(0.98);
+}
+
+/* =========================================
+   VOICE SYSTEM FEEDBACK
+   ========================================= */
+
+#voiceFeedback {
+    min-height: 15px;
+
+    color: #00cfff;
+
+    font-family: monospace;
+    font-size: 11px;
+    line-height: 1.6;
+
+    text-align: center;
+}
+
+#voiceFeedback:empty {
+    display: none;
+}
+
+/* =========================================
+   DASHBOARD FOOTER
+   ========================================= */
+
+.voice-footer {
+    padding-top: 12px;
+
+    border-top: 1px solid #19465c;
+
+    color: #508ba2;
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    line-height: 1.8;
+
+    text-align: center;
+}
+
+/* =========================================
+   MOBILE OPTIMIZATION
+   ========================================= */
+
+@media (max-height: 850px) {
+
+    #voiceSettingsBtn {
+        min-height: 30px;
+        padding: 7px 10px;
+        font-size: 9px;
+    }
+
+    .voice-modal-content {
+        padding: 16px;
+        gap: 14px;
+    }
+}
+
+@media (max-height: 700px) {
+
+    .voice-modal-content {
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .voice-modal-header h2 {
+        font-size: 15px;
+    }
+
+    #testVoiceBtn,
+    #saveVoiceBtn,
+    #resetVoiceBtn {
+        min-height: 34px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .voice-modal-content {
+        padding: 12px;
+    }
+
+    .voice-modal-header h2 {
+        font-size: 14px;
+        letter-spacing: 1px;
+    }
+
+    #voiceSettingsModal label {
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    #voiceSettingsModal,
+    #voiceSettingsModal *,
+    #voiceSettingsBtn {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* =========================================
+   END JARVIS V1.9.2
+   VOICE SETTINGS STYLESHEET
+   ========================================= */
