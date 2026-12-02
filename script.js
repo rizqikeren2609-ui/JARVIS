@@ -999,11 +999,17 @@ function speak(text, continueConversation = false) {
 
     }, Math.max(15000, text.length * 150));
 
-    try {
-        speechSynthesis.speak(utterance);
-    } catch {
-        finish();
+    
+try {
+    if (window.JarvisVoice) {
+        window.JarvisVoice.apply(utterance);
     }
+
+    speechSynthesis.speak(utterance);
+} catch {
+    finish();
+}
+
 }
 
 // ==========================================
