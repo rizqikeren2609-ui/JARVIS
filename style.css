@@ -1,42 +1,1168 @@
 
-/* ========================================
+/* =========================================
    JARVIS V1.9.0
-   LONG-TERM PERSONAL MEMORY SYSTEM
-   ======================================== */
+   COMPLETE SYSTEM STYLESHEET
+   ========================================= */
 
-/* PERSONAL MEMORY HUD */
+:root {
+    --cyan: #00cfff;
+    --blue: #008cff;
+    --light: #80dfff;
+    --muted: #508ba2;
+    --dark: #030914;
+    --border: #19465c;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    min-height: 100%;
+    background: var(--dark);
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    background: radial-gradient(
+        ellipse at center,
+        #092336 0%,
+        #030914 65%,
+        #01040a 100%
+    );
+
+    color: var(--light);
+    font-family: Arial, sans-serif;
+
+    overflow-x: hidden;
+}
+
+button,
+input {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
+/* =========================================
+   BACKGROUND HUD GRID
+   ========================================= */
+
+.hud-grid {
+    position: fixed;
+    inset: 0;
+
+    background-image:
+        linear-gradient(
+            rgba(0, 207, 255, 0.035) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(0, 207, 255, 0.035) 1px,
+            transparent 1px
+        );
+
+    background-size: 35px 35px;
+
+    pointer-events: none;
+    z-index: 0;
+
+    mask-image: radial-gradient(
+        ellipse at center,
+        black,
+        transparent 85%
+    );
+}
+
+/* =========================================
+   BACKGROUND PARTICLES
+   ========================================= */
+
+#particles {
+    position: fixed;
+    inset: 0;
+
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.particle {
+    position: absolute;
+
+    width: 2px;
+    height: 2px;
+
+    background: var(--cyan);
+    border-radius: 50%;
+
+    box-shadow: 0 0 7px var(--cyan);
+
+    animation: particleFloat
+        var(--duration, 12s)
+        var(--delay, 0s)
+        infinite linear;
+}
+
+@keyframes particleFloat {
+    0% {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    30% {
+        opacity: 0.6;
+    }
+
+    70% {
+        opacity: 0.4;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(-100px);
+    }
+}
+
+/* =========================================
+   MAIN CONTAINER
+   ========================================= */
+
+.container {
+    position: relative;
+    z-index: 1;
+
+    width: 100%;
+    max-width: 600px;
+
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    margin: 0 auto;
+    padding: 12px 16px 14px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    gap: 12px;
+}
+
+/* =========================================
+   TOP HUD
+   ========================================= */
+
+.top-hud {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: 34px;
+}
+
+.system-indicator {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    color: var(--muted);
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.indicator-dot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+body:not([data-state="standby"]) .indicator-dot {
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+
+    animation: pulse 2s infinite;
+}
+
+body:not([data-state="standby"]) .system-indicator {
+    color: var(--cyan);
+}
+
+#fullscreenBtn {
+    width: 34px;
+    height: 34px;
+
+    border: 1px solid var(--border);
+    border-radius: 7px;
+
+    background: rgba(0, 207, 255, 0.04);
+    color: var(--light);
+
+    font-size: 20px;
+}
+
+/* =========================================
+   HEADER
+   ========================================= */
+
+header {
+    text-align: center;
+}
+
+header h1 {
+    color: var(--cyan);
+
+    font-size: clamp(28px, 9vw, 44px);
+    font-weight: 400;
+    letter-spacing: 7px;
+
+    text-shadow:
+        0 0 10px rgba(0, 207, 255, 0.7),
+        0 0 25px rgba(0, 207, 255, 0.35);
+}
+
+header p {
+    margin-top: 8px;
+
+    color: var(--muted);
+
+    font-family: monospace;
+    font-size: 8px;
+    letter-spacing: 1.5px;
+
+    line-height: 1.5;
+}
+
+/* =========================================
+   MAIN SYSTEM
+   ========================================= */
+
+main {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 12px;
+}
+
+/* =========================================
+   SYSTEM STATUS
+   ========================================= */
+
+.status {
+    width: fit-content;
+    max-width: 100%;
+
+    padding: 7px 18px;
+
+    border: 1px solid var(--border);
+    border-radius: 30px;
+
+    background: rgba(0, 207, 255, 0.04);
+    color: var(--light);
+
+    font-family: monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+
+    text-align: center;
+}
+
+body:not([data-state="standby"]) .status {
+    border-color: var(--cyan);
+
+    color: var(--cyan);
+
+    box-shadow:
+        0 0 12px rgba(0, 207, 255, 0.15);
+}
+
+body[data-state="thinking"] .status {
+    animation: pulse 1s infinite;
+}
+
+/* =========================================
+   FUTURISTIC HUD STAGE
+   ========================================= */
+
+.hud-stage {
+    width: 100%;
+
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 2.6fr)
+        minmax(0, 1fr);
+
+    align-items: center;
+    gap: 6px;
+}
+
+.hud-panel {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    font-family: monospace;
+}
+
+.hud-left {
+    text-align: left;
+}
+
+.hud-right {
+    text-align: right;
+}
+
+.hud-item {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+}
+
+.hud-item span {
+    color: var(--muted);
+
+    font-size: 8px;
+    letter-spacing: 0.7px;
+}
+
+.hud-item strong {
+    color: var(--light);
+
+    font-size: 10px;
+    font-weight: 400;
+
+    overflow-wrap: anywhere;
+}
+
+.hud-divider {
+    height: 1px;
+
+    background: linear-gradient(
+        90deg,
+        var(--border),
+        transparent
+    );
+}
+
+.hud-right .hud-divider {
+    background: linear-gradient(
+        270deg,
+        var(--border),
+        transparent
+    );
+}
 
 #hudPersonalMemory {
-    color: #00cfff;
-    text-shadow: 0 0 8px rgba(0, 207, 255, 0.5);
+    color: var(--cyan);
+
+    text-shadow:
+        0 0 8px rgba(0, 207, 255, 0.5);
 }
 
 #hudStorage {
-    color: #80dfff;
+    color: var(--light);
 }
 
-/* MEMORY BUTTON */
+/* =========================================
+   ARC REACTOR
+   ========================================= */
+
+.reactor {
+    position: relative;
+
+    width: 100%;
+    max-width: 230px;
+    aspect-ratio: 1;
+
+    margin: 0 auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    filter: drop-shadow(
+        0 0 12px rgba(0, 207, 255, 0.2)
+    );
+}
+
+.reactor-ticks {
+    position: absolute;
+    inset: 0;
+
+    border-radius: 50%;
+
+    background: repeating-conic-gradient(
+        from 0deg,
+        rgba(0, 207, 255, 0.65) 0deg 1deg,
+        transparent 1deg 6deg
+    );
+
+    mask-image: radial-gradient(
+        transparent 67%,
+        black 68%,
+        black 71%,
+        transparent 72%
+    );
+
+    animation: rotate 35s linear infinite;
+}
+
+.reactor-frame {
+    position: absolute;
+    inset: 5%;
+
+    border: 1px solid rgba(0, 207, 255, 0.3);
+    border-radius: 50%;
+
+    box-shadow:
+        inset 0 0 20px rgba(0, 207, 255, 0.08);
+}
+
+.circle {
+    position: absolute;
+
+    border-radius: 50%;
+}
+
+.circle.outer {
+    inset: 10%;
+
+    border: 3px solid rgba(0, 207, 255, 0.2);
+
+    border-top-color: var(--cyan);
+    border-bottom-color: var(--cyan);
+
+    box-shadow:
+        0 0 12px rgba(0, 207, 255, 0.3);
+
+    animation: rotate 5s linear infinite;
+}
+
+.circle.middle {
+    inset: 20%;
+
+    border: 2px dashed var(--blue);
+
+    box-shadow:
+        0 0 10px rgba(0, 140, 255, 0.2);
+
+    animation: rotateReverse 3s linear infinite;
+}
+
+.circle.inner {
+    inset: 30%;
+
+    border: 3px solid rgba(0, 207, 255, 0.2);
+
+    border-left-color: var(--cyan);
+    border-right-color: var(--cyan);
+
+    animation: rotate 2s linear infinite;
+}
+
+.core {
+    position: absolute;
+    inset: 38%;
+
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle,
+        #ffffff 0%,
+        #80dfff 20%,
+        #00cfff 50%,
+        #008cff 75%,
+        transparent 100%
+    );
+
+    box-shadow:
+        0 0 20px var(--cyan),
+        0 0 45px rgba(0, 207, 255, 0.5);
+
+    animation: corePulse 2s ease-in-out infinite;
+}
+
+/* =========================================
+   REACTOR SYSTEM STATES
+   ========================================= */
+
+body[data-state="standby"] .reactor {
+    opacity: 0.45;
+}
+
+body[data-state="standby"] .circle,
+body[data-state="standby"] .reactor-ticks {
+    animation-play-state: paused;
+}
+
+body[data-state="standby"] .core {
+    animation: none;
+
+    box-shadow:
+        0 0 12px rgba(0, 207, 255, 0.3);
+}
+
+body[data-state="startup"] .reactor {
+    animation: startupGlow 1.5s infinite;
+}
+
+body[data-state="thinking"] .circle.outer {
+    animation-duration: 1.5s;
+}
+
+body[data-state="thinking"] .circle.middle {
+    animation-duration: 1s;
+}
+
+body[data-state="thinking"] .circle.inner {
+    animation-duration: 0.7s;
+}
+
+body[data-state="speaking"] .core {
+    animation: speakingPulse 0.5s infinite alternate;
+}
+
+body[data-state="listening"] .core,
+body[data-state="conversation"] .core {
+    animation: listeningPulse 1s infinite;
+}
+
+/* =========================================
+   REACTOR ANIMATIONS
+   ========================================= */
+
+@keyframes rotate {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes rotateReverse {
+    from {
+        transform: rotate(360deg);
+    }
+
+    to {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.4;
+    }
+}
+
+@keyframes corePulse {
+    0%, 100% {
+        transform: scale(0.95);
+    }
+
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+@keyframes startupGlow {
+    0%, 100% {
+        filter: brightness(0.8);
+    }
+
+    50% {
+        filter: brightness(1.5);
+    }
+}
+
+@keyframes speakingPulse {
+    from {
+        transform: scale(0.85);
+        filter: brightness(1);
+    }
+
+    to {
+        transform: scale(1.2);
+        filter: brightness(1.5);
+    }
+}
+
+@keyframes listeningPulse {
+    0%, 100% {
+        transform: scale(0.9);
+    }
+
+    50% {
+        transform: scale(1.2);
+    }
+}
+
+/* =========================================
+   GREETING
+   ========================================= */
+
+#greeting {
+    color: #e1f7ff;
+
+    font-size: clamp(18px, 5vw, 23px);
+    font-weight: 400;
+
+    text-align: center;
+
+    text-shadow:
+        0 0 12px rgba(0, 207, 255, 0.25);
+}
+
+/* =========================================
+   SCROLLABLE RESPONSE
+   ========================================= */
+
+.response-area {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 7px;
+}
+
+.response-scroll {
+    width: 100%;
+
+    min-height: 38px;
+    max-height: clamp(70px, 15dvh, 130px);
+
+    padding: 3px 10px;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: #24647b transparent;
+}
+
+.response-scroll::-webkit-scrollbar {
+    width: 3px;
+}
+
+.response-scroll::-webkit-scrollbar-thumb {
+    background: #24647b;
+    border-radius: 5px;
+}
+
+#response {
+    color: var(--light);
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    text-align: center;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#response.typing::after {
+    content: "|";
+
+    color: var(--cyan);
+
+    animation: pulse 0.6s infinite;
+}
+
+/* =========================================
+   LIVE SPEECH TRANSCRIPT
+   ========================================= */
+
+#speechDebug {
+    width: 100%;
+    max-width: 340px;
+
+    padding: 7px 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 7px;
+
+    background: rgba(0, 207, 255, 0.035);
+
+    font-family: monospace;
+    text-align: left;
+}
+
+.debug-header {
+    margin-bottom: 5px;
+
+    color: var(--muted);
+
+    font-size: 8px;
+    letter-spacing: 1px;
+}
+
+#liveTranscript {
+    max-height: 32px;
+
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+
+    color: var(--light);
+
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+#detectionStatus {
+    margin-top: 5px;
+
+    color: var(--muted);
+
+    font-size: 8px;
+    letter-spacing: 0.5px;
+}
+
+#speechDebug[data-result="matched"] {
+    border-color: var(--cyan);
+}
+
+#speechDebug[data-result="matched"] #detectionStatus {
+    color: var(--cyan);
+}
+
+#speechDebug[data-result="error"] {
+    border-color: #a34d4d;
+}
+
+#speechDebug[data-result="error"] #detectionStatus {
+    color: #ff7777;
+}
+
+/* =========================================
+   VISUAL FEEDBACK
+   ========================================= */
+
+.visual-feedback {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 5px;
+}
+
+/* =========================================
+   LOADING ANIMATION
+   ========================================= */
+
+#loader {
+    display: none;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+    height: 14px;
+}
+
+#loader span {
+    width: 5px;
+    height: 5px;
+
+    border-radius: 50%;
+    background: var(--cyan);
+
+    box-shadow: 0 0 8px var(--cyan);
+
+    animation: loaderBounce 0.9s infinite;
+}
+
+#loader span:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+#loader span:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+body[data-state="thinking"] #loader,
+body[data-state="startup"] #loader {
+    display: flex;
+}
+
+@keyframes loaderBounce {
+    0%, 100% {
+        transform: translateY(0);
+        opacity: 0.4;
+    }
+
+    50% {
+        transform: translateY(-4px);
+        opacity: 1;
+    }
+}
+
+/* =========================================
+   MINI VOICE EQUALIZER
+   ========================================= */
+
+#equalizer {
+    display: none;
+
+    height: 20px;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 3px;
+}
+
+body[data-state="speaking"] #equalizer {
+    display: flex;
+}
+
+.eq-bar {
+    width: 2px;
+    height: 100%;
+
+    border-radius: 2px;
+
+    background: var(--cyan);
+
+    box-shadow:
+        0 0 5px rgba(0, 207, 255, 0.6);
+
+    transform: scaleY(0.2);
+
+    animation: equalizerWave
+        var(--speed, 0.5s)
+        var(--delay, 0s)
+        infinite alternate ease-in-out;
+}
+
+@keyframes equalizerWave {
+    from {
+        transform: scaleY(0.15);
+    }
+
+    to {
+        transform: scaleY(var(--level, 0.8));
+    }
+}
+
+/* =========================================
+   WAKE WORD INDICATOR
+   ========================================= */
+
+#wakeIndicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    color: var(--cyan);
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.wake-dot {
+    width: 6px;
+    height: 6px;
+
+    background: var(--cyan);
+    border-radius: 50%;
+
+    box-shadow: 0 0 10px var(--cyan);
+
+    animation: pulse 1.2s infinite;
+}
+
+/* =========================================
+   CONTINUOUS CONVERSATION
+   ========================================= */
+
+#conversationPanel {
+    width: 100%;
+    max-width: 280px;
+
+    padding: 8px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: rgba(0, 207, 255, 0.04);
+}
+
+.conversation-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    color: var(--cyan);
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.conversation-dot {
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+    background: var(--cyan);
+
+    box-shadow: 0 0 8px var(--cyan);
+
+    animation: pulse 1s infinite;
+}
+
+.conversation-track {
+    width: 100%;
+    height: 4px;
+
+    margin-top: 8px;
+
+    background: #12394b;
+
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+#conversationFill {
+    width: 100%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        var(--blue),
+        var(--cyan)
+    );
+
+    border-radius: 5px;
+
+    transition: width 0.2s linear;
+}
+
+#conversationTimer {
+    margin-top: 5px;
+
+    color: var(--muted);
+
+    font-family: monospace;
+    font-size: 9px;
+
+    text-align: center;
+}
+
+/* =========================================
+   STARTUP AUDIO PROGRESS
+   ========================================= */
+
+#startupProgress {
+    width: 100%;
+    max-width: 280px;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+
+    margin-bottom: 6px;
+
+    color: var(--light);
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.progress-track {
+    width: 100%;
+    height: 4px;
+
+    background: #12394b;
+
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+#progressFill {
+    width: 0%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        var(--blue),
+        var(--cyan)
+    );
+
+    border-radius: 5px;
+
+    box-shadow: 0 0 8px var(--cyan);
+
+    transition: width 0.2s linear;
+}
+
+/* =========================================
+   CONTROL BUTTONS
+   ========================================= */
+
+.controls {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 9px;
+}
+
+.controls button {
+    width: min(300px, 92%);
+    min-height: 40px;
+
+    padding: 10px 16px;
+
+    border: 1px solid var(--cyan);
+    border-radius: 30px;
+
+    background: rgba(0, 207, 255, 0.05);
+    color: var(--cyan);
+
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+
+    box-shadow:
+        0 0 12px rgba(0, 207, 255, 0.12);
+
+    transition:
+        background 0.2s,
+        box-shadow 0.2s,
+        transform 0.2s;
+}
+
+.controls button:active:not(:disabled) {
+    background: rgba(0, 207, 255, 0.2);
+
+    transform: scale(0.98);
+
+    box-shadow:
+        0 0 20px rgba(0, 207, 255, 0.3);
+}
+
+#activateBtn {
+    background: rgba(0, 207, 255, 0.1);
+}
+
+#micBtn {
+    border-color: var(--blue);
+    color: var(--light);
+}
+
+#wakeBtn {
+    min-height: 35px;
+
+    border-color: #24647b;
+
+    font-size: 10px;
+}
+
+body[data-wake="on"] #wakeBtn {
+    border-color: var(--cyan);
+
+    background: rgba(0, 207, 255, 0.1);
+
+    box-shadow:
+        0 0 12px rgba(0, 207, 255, 0.25);
+}
+
+#wakeHint {
+    max-width: 95%;
+
+    color: var(--muted);
+
+    font-size: 10px;
+    line-height: 1.4;
+
+    text-align: center;
+}
+
+/* =========================================
+   PERSONAL MEMORY BUTTON
+   ========================================= */
 
 #memoryBtn {
     width: min(300px, 92%);
     min-height: 34px;
 
     border: 1px solid #24647b;
-    background: rgba(0, 207, 255, 0.04);
 
-    color: #80dfff;
+    background: rgba(0, 207, 255, 0.04);
+    color: var(--light);
 
     font-size: 10px;
     letter-spacing: 2px;
 
-    box-shadow: 0 0 8px rgba(0, 207, 255, 0.15);
+    box-shadow:
+        0 0 8px rgba(0, 207, 255, 0.15);
 }
 
 #memoryBtn:active {
     background: rgba(0, 207, 255, 0.15);
 }
 
-/* MEMORY NOTIFICATION */
+/* =========================================
+   PERSONAL MEMORY NOTIFICATION
+   ========================================= */
 
 #memoryNotification {
     display: flex;
@@ -44,9 +1170,9 @@
     justify-content: center;
 
     gap: 7px;
-    margin: 7px auto;
+    margin: 4px auto;
 
-    color: #00cfff;
+    color: var(--cyan);
 
     font-family: monospace;
     font-size: 9px;
@@ -60,9 +1186,9 @@
     height: 6px;
 
     border-radius: 50%;
-    background: #00cfff;
+    background: var(--cyan);
 
-    box-shadow: 0 0 10px #00cfff;
+    box-shadow: 0 0 10px var(--cyan);
 
     animation: pulse 1.5s infinite;
 }
@@ -79,26 +1205,74 @@
     }
 }
 
-/* ========================================
+/* =========================================
+   FOOTER
+   ========================================= */
+
+footer {
+    width: 100%;
+
+    text-align: center;
+}
+
+.footer-line {
+    width: 70%;
+    height: 1px;
+
+    margin: 0 auto 8px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--border),
+        transparent
+    );
+}
+
+#clock {
+    margin-bottom: 6px;
+
+    color: var(--cyan);
+
+    font-family: monospace;
+    font-size: 17px;
+    letter-spacing: 3px;
+
+    text-shadow:
+        0 0 8px rgba(0, 207, 255, 0.4);
+}
+
+footer p:not(#clock) {
+    margin-top: 4px;
+
+    color: var(--muted);
+
+    font-family: monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+}
+
+/* =========================================
    MEMORY DATABASE MODAL
-   ======================================== */
+   ========================================= */
 
 #memoryModal {
     position: fixed;
     inset: 0;
 
     width: min(92%, 450px);
+
     max-height: 90vh;
     max-height: 90dvh;
 
     margin: auto;
     padding: 0;
 
-    border: 1px solid #00cfff;
+    border: 1px solid var(--cyan);
     border-radius: 16px;
 
-    background: #030914;
-    color: #80dfff;
+    background: var(--dark);
+    color: var(--light);
 
     box-shadow:
         0 0 25px rgba(0, 207, 255, 0.25),
@@ -108,11 +1282,16 @@
     overscroll-behavior: contain;
 
     scrollbar-width: thin;
-    scrollbar-color: #24647b #030914;
+    scrollbar-color: #24647b var(--dark);
+}
+
+#memoryModal:not([open]) {
+    display: none;
 }
 
 #memoryModal::backdrop {
     background: rgba(0, 5, 15, 0.85);
+
     backdrop-filter: blur(6px);
 }
 
@@ -125,12 +1304,13 @@
 
     display: flex;
     flex-direction: column;
-    gap: 15px;
 
-    font-family: Arial, sans-serif;
+    gap: 15px;
 }
 
-/* MODAL HEADER */
+/* =========================================
+   MEMORY MODAL HEADER
+   ========================================= */
 
 .memory-modal-header {
     display: flex;
@@ -140,16 +1320,17 @@
     gap: 10px;
     padding-bottom: 12px;
 
-    border-bottom: 1px solid #19465c;
+    border-bottom: 1px solid var(--border);
 }
 
 #memoryTitle {
-    color: #00cfff;
+    color: var(--cyan);
 
     font-size: 16px;
     letter-spacing: 2px;
 
-    text-shadow: 0 0 10px rgba(0, 207, 255, 0.4);
+    text-shadow:
+        0 0 10px rgba(0, 207, 255, 0.4);
 }
 
 #closeMemoryBtn {
@@ -162,29 +1343,31 @@
     border-radius: 8px;
 
     background: transparent;
-    color: #80dfff;
+    color: var(--light);
 
     font-size: 24px;
-    cursor: pointer;
 }
 
-/* ========================================
+/* =========================================
    MEMORY STATISTICS
-   ======================================== */
+   ========================================= */
 
 .memory-stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
+
     gap: 10px;
 }
 
 .memory-stat {
     min-width: 0;
+
     padding: 15px 8px;
 
     display: flex;
     flex-direction: column;
     align-items: center;
+
     gap: 7px;
 
     border: 1px solid #24647b;
@@ -194,7 +1377,7 @@
 }
 
 .memory-stat span {
-    color: #80dfff;
+    color: var(--light);
 
     font-family: monospace;
     font-size: 9px;
@@ -202,24 +1385,25 @@
 }
 
 .memory-stat strong {
-    color: #00cfff;
+    color: var(--cyan);
 
     font-size: 30px;
     font-weight: 400;
 
-    text-shadow: 0 0 12px rgba(0, 207, 255, 0.5);
+    text-shadow:
+        0 0 12px rgba(0, 207, 255, 0.5);
 }
 
 .memory-stat small {
-    color: #508ba2;
+    color: var(--muted);
 
     font-size: 8px;
     letter-spacing: 2px;
 }
 
-/* ========================================
-   MEMORY CAPACITY
-   ======================================== */
+/* =========================================
+   MEMORY STORAGE CAPACITY
+   ========================================= */
 
 .memory-capacity {
     width: 100%;
@@ -232,7 +1416,7 @@
     gap: 10px;
     margin-bottom: 8px;
 
-    color: #80dfff;
+    color: var(--light);
 
     font-family: monospace;
     font-size: 9px;
@@ -255,23 +1439,23 @@
 
     background: linear-gradient(
         90deg,
-        #008cff,
-        #00cfff
+        var(--blue),
+        var(--cyan)
     );
 
     border-radius: 10px;
 
-    box-shadow: 0 0 8px #00cfff;
+    box-shadow: 0 0 8px var(--cyan);
 
     transition: width 0.3s ease;
 }
 
-/* ========================================
-   PERSONAL MEMORY LIST
-   ======================================== */
+/* =========================================
+   STORED MEMORY LIST
+   ========================================= */
 
 .memory-section-title {
-    color: #80dfff;
+    color: var(--light);
 
     font-family: monospace;
     font-size: 10px;
@@ -281,8 +1465,8 @@
 .memory-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
 
+    gap: 8px;
     max-height: 210px;
 
     overflow-y: auto;
@@ -298,7 +1482,7 @@
     border: 1px dashed #24647b;
     border-radius: 8px;
 
-    color: #508ba2;
+    color: var(--muted);
 
     font-size: 12px;
     text-align: center;
@@ -313,7 +1497,7 @@
     gap: 10px;
     padding: 12px;
 
-    border: 1px solid #19465c;
+    border: 1px solid var(--border);
     border-radius: 8px;
 
     background: #081827;
@@ -325,7 +1509,7 @@
 }
 
 .memory-item-text {
-    color: #80dfff;
+    color: var(--light);
 
     font-size: 12px;
     line-height: 1.5;
@@ -336,7 +1520,7 @@
 .memory-item-meta {
     margin-top: 6px;
 
-    color: #508ba2;
+    color: var(--muted);
 
     font-family: monospace;
     font-size: 8px;
@@ -356,25 +1540,25 @@
     color: #ff7777;
 
     font-size: 16px;
-    cursor: pointer;
 }
 
 .memory-delete-btn:active {
     background: rgba(255, 70, 70, 0.2);
 }
 
-/* ========================================
+/* =========================================
    ADD PERSONAL MEMORY
-   ======================================== */
+   ========================================= */
 
 #memoryForm {
     display: flex;
     flex-direction: column;
+
     gap: 10px;
 }
 
 #memoryForm label {
-    color: #80dfff;
+    color: var(--light);
 
     font-family: monospace;
     font-size: 10px;
@@ -391,21 +1575,23 @@
     border-radius: 8px;
 
     background: #081827;
-    color: #80dfff;
+    color: var(--light);
 
     font-size: 16px;
     outline: none;
 }
 
 #memoryInput::placeholder {
-    color: #508ba2;
+    color: var(--muted);
+
     font-size: 12px;
 }
 
 #memoryInput:focus {
-    border-color: #00cfff;
+    border-color: var(--cyan);
 
-    box-shadow: 0 0 8px rgba(0, 207, 255, 0.2);
+    box-shadow:
+        0 0 8px rgba(0, 207, 255, 0.2);
 }
 
 #saveMemoryBtn {
@@ -414,32 +1600,32 @@
 
     padding: 10px;
 
-    border: 1px solid #00cfff;
+    border: 1px solid var(--cyan);
     border-radius: 25px;
 
     background: rgba(0, 207, 255, 0.06);
-    color: #00cfff;
+    color: var(--cyan);
 
     font-size: 11px;
     font-weight: bold;
     letter-spacing: 2px;
 
-    cursor: pointer;
-
-    box-shadow: 0 0 10px rgba(0, 207, 255, 0.15);
+    box-shadow:
+        0 0 10px rgba(0, 207, 255, 0.15);
 }
 
 #saveMemoryBtn:active {
     background: rgba(0, 207, 255, 0.2);
 }
 
-/* ========================================
+/* =========================================
    MEMORY MANAGEMENT
-   ======================================== */
+   ========================================= */
 
 .memory-actions {
     display: flex;
     flex-direction: column;
+
     gap: 8px;
 }
 
@@ -453,12 +1639,10 @@
     border-radius: 25px;
 
     background: transparent;
-    color: #80dfff;
+    color: var(--light);
 
     font-size: 9px;
     letter-spacing: 1px;
-
-    cursor: pointer;
 }
 
 #clearPersonalBtn {
@@ -471,7 +1655,7 @@
 }
 
 #memoryFeedback {
-    color: #00cfff;
+    color: var(--cyan);
 
     font-size: 11px;
     line-height: 1.5;
@@ -487,16 +1671,18 @@
     color: #ff7777;
 }
 
-/* MEMORY PRIVACY */
+/* =========================================
+   MEMORY PRIVACY
+   ========================================= */
 
 .memory-privacy {
     padding: 10px;
 
-    border: 1px solid #19465c;
+    border: 1px solid var(--border);
     border-radius: 8px;
 
     background: rgba(0, 207, 255, 0.025);
-    color: #80dfff;
+    color: var(--light);
 
     font-size: 10px;
     line-height: 1.6;
@@ -505,9 +1691,9 @@
 .memory-footer {
     padding-top: 10px;
 
-    border-top: 1px solid #19465c;
+    border-top: 1px solid var(--border);
 
-    color: #508ba2;
+    color: var(--muted);
 
     font-family: monospace;
     font-size: 8px;
@@ -516,11 +1702,25 @@
     text-align: center;
 }
 
-/* ========================================
+/* =========================================
    MOBILE OPTIMIZATION
-   ======================================== */
+   ========================================= */
 
 @media (max-height: 850px) {
+
+    .container {
+        gap: 9px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    main {
+        gap: 9px;
+    }
+
+    .reactor {
+        max-width: 180px;
+    }
 
     .hud-panel {
         gap: 6px;
@@ -534,18 +1734,33 @@
         gap: 7px;
     }
 
+    .controls button {
+        min-height: 36px;
+        padding: 8px 12px;
+    }
+
     #memoryBtn {
         min-height: 30px;
+
         padding: 7px 10px;
+
         font-size: 9px;
     }
 
-    .reactor {
-        max-width: 180px;
+    .response-scroll {
+        max-height: 95px;
     }
 }
 
 @media (max-height: 700px) {
+
+    .container {
+        gap: 8px;
+    }
+
+    main {
+        gap: 8px;
+    }
 
     .reactor {
         max-width: 145px;
@@ -553,6 +1768,10 @@
 
     .hud-panel {
         gap: 4px;
+    }
+
+    .response-scroll {
+        max-height: 75px;
     }
 
     .memory-modal-content {
@@ -563,9 +1782,39 @@
     .memory-list {
         max-height: 150px;
     }
+
+    header h1 {
+        font-size: 28px;
+    }
+
+    #greeting {
+        font-size: 18px;
+    }
+
+    #clock {
+        font-size: 14px;
+    }
 }
 
 @media (max-width: 360px) {
+
+    .container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .hud-stage {
+        gap: 4px;
+    }
+
+    .hud-item span {
+        font-size: 7px;
+        letter-spacing: 0.5px;
+    }
+
+    .hud-item strong {
+        font-size: 9px;
+    }
 
     #memoryTitle {
         font-size: 13px;
@@ -578,12 +1827,36 @@
     .memory-stat strong {
         font-size: 25px;
     }
+}
 
-    .hud-item span {
-        letter-spacing: 0.5px;
+@media (min-width: 700px) and (min-height: 850px) {
+
+    .reactor {
+        max-width: 250px;
+    }
+
+    .container {
+        padding-top: 20px;
+        padding-bottom: 20px;
     }
 }
 
-/* ========================================
-   END JARVIS V1.9.0 MEMORY DESIGN
-   ======================================== */
+/* =========================================
+   ACCESSIBILITY
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =========================================
+   END OF JARVIS V1.9.0
+   ALL SYSTEMS OPERATIONAL
+   ========================================= */
