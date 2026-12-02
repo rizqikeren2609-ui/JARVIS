@@ -1,1144 +1,589 @@
 
 /* ========================================
-   JARVIS V1.8.0
-   CONTINUOUS CONVERSATION SYSTEM
+   JARVIS V1.9.0
+   LONG-TERM PERSONAL MEMORY SYSTEM
    ======================================== */
 
-:root {
-    --cyan: #00cfff;
-    --blue: #008cff;
-    --light: #80dfff;
-    --muted: #508ba2;
-    --dark: #030914;
+/* PERSONAL MEMORY HUD */
+
+#hudPersonalMemory {
+    color: #00cfff;
+    text-shadow: 0 0 8px rgba(0, 207, 255, 0.5);
 }
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+#hudStorage {
+    color: #80dfff;
 }
 
-[hidden] {
-    display: none !important;
-}
+/* MEMORY BUTTON */
 
-html {
-    min-height: 100%;
-    scrollbar-width: thin;
-    scrollbar-color: #24647b #030914;
-}
-
-body {
-    min-height: 100vh;
-    min-height: 100dvh;
-    background: radial-gradient(
-        ellipse at 50% 40%,
-        #071b2d 0%,
-        #030914 70%
-    );
-    color: var(--cyan);
-    font-family: Arial, sans-serif;
-    overflow-x: hidden;
-}
-
-/* ========================================
-   BACKGROUND HUD
-   ======================================== */
-
-.hud-grid {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.15;
-
-    background-image:
-        linear-gradient(
-            rgba(0, 207, 255, 0.06) 1px,
-            transparent 1px
-        ),
-        linear-gradient(
-            90deg,
-            rgba(0, 207, 255, 0.06) 1px,
-            transparent 1px
-        );
-
-    background-size: 45px 45px;
-}
-
-#particles {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.particle {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    border-radius: 50%;
-    background: var(--cyan);
-    box-shadow: 0 0 7px var(--cyan);
-    opacity: 0.3;
-
-    animation: particleFloat
-        var(--duration, 12s)
-        linear infinite;
-
-    animation-delay: var(--delay, 0s);
-}
-
-@keyframes particleFloat {
-    0% {
-        transform: translateY(30px);
-        opacity: 0;
-    }
-
-    50% {
-        opacity: 0.5;
-    }
-
-    100% {
-        transform: translateY(-80px);
-        opacity: 0;
-    }
-}
-
-/* ========================================
-   MAIN CONTAINER
-   ======================================== */
-
-.container {
-    position: relative;
-    z-index: 1;
-
-    width: 100%;
-    max-width: 600px;
-
-    min-height: 100vh;
-    min-height: 100dvh;
-
-    margin: auto;
-    padding: 12px 16px 14px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-
-    gap: 14px;
-    text-align: center;
-}
-
-/* ========================================
-   TOP HUD
-   ======================================== */
-
-.top-hud {
-    width: 100%;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.system-indicator {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    font-family: monospace;
-    font-size: 10px;
-    letter-spacing: 1.5px;
-    color: var(--light);
-}
-
-.indicator-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-
-    background: var(--cyan);
-    box-shadow: 0 0 12px var(--cyan);
-}
-
-body[data-state="standby"]
-.indicator-dot {
-    background: var(--muted);
-    box-shadow: none;
-}
-
-#fullscreenBtn {
-    width: 34px;
-    height: 34px;
-    padding: 0;
+#memoryBtn {
+    width: min(300px, 92%);
+    min-height: 34px;
 
     border: 1px solid #24647b;
-    border-radius: 8px;
-
-    background: rgba(0, 207, 255, 0.03);
-    color: var(--light);
-
-    font-size: 22px;
-    cursor: pointer;
-}
-
-/* ========================================
-   HEADER
-   ======================================== */
-
-header {
-    width: 100%;
-}
-
-header h1 {
-    font-size: clamp(28px, 9vw, 44px);
-    font-weight: 700;
-    letter-spacing: 7px;
-
-    color: var(--cyan);
-
-    text-shadow:
-        0 0 10px var(--cyan),
-        0 0 30px rgba(0, 207, 255, 0.5);
-}
-
-header p {
-    margin-top: 10px;
-
-    font-size: 8px;
-    letter-spacing: 2px;
-    line-height: 1.5;
-
-    color: var(--light);
-}
-
-/* ========================================
-   MAIN SYSTEM
-   ======================================== */
-
-main {
-    width: 100%;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-
-    gap: 13px;
-}
-
-.status {
-    max-width: 100%;
-
-    padding: 10px 22px;
-
-    border: 1px solid var(--cyan);
-    border-radius: 30px;
-
     background: rgba(0, 207, 255, 0.04);
 
-    color: var(--cyan);
-
-    font-size: 11px;
-    letter-spacing: 1px;
-
-    box-shadow:
-        0 0 10px rgba(0, 207, 255, 0.5),
-        inset 0 0 8px rgba(0, 207, 255, 0.1);
-}
-
-/* ========================================
-   HUD PANELS
-   ======================================== */
-
-.hud-stage {
-    width: 100%;
-
-    display: grid;
-
-    grid-template-columns:
-        minmax(0, 1fr)
-        minmax(0, 2.6fr)
-        minmax(0, 1fr);
-
-    align-items: center;
-    gap: 5px;
-}
-
-.hud-panel {
-    min-width: 0;
-
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-
-    font-family: monospace;
-}
-
-.hud-left {
-    text-align: left;
-}
-
-.hud-right {
-    text-align: right;
-}
-
-.hud-item {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.hud-item span {
-    font-size: clamp(7px, 2vw, 10px);
-    letter-spacing: 1px;
-    color: var(--muted);
-}
-
-.hud-item strong {
-    font-size: clamp(8px, 2.3vw, 12px);
-    font-weight: 400;
-    color: var(--light);
-    overflow-wrap: anywhere;
-}
-
-.hud-divider {
-    width: 100%;
-    height: 1px;
-
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(0, 207, 255, 0.2),
-        transparent
-    );
-}
-
-body[data-wake="on"] #hudWake,
-body[data-mic="on"] #hudMic {
-    color: var(--cyan);
-    text-shadow: 0 0 8px var(--cyan);
-}
-
-/* ========================================
-   ARC REACTOR
-   ======================================== */
-
-.reactor {
-    position: relative;
-
-    width: 100%;
-    max-width: 230px;
-    aspect-ratio: 1;
-
-    margin: auto;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.reactor-ticks {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-
-    background: repeating-conic-gradient(
-        from 0deg,
-        rgba(0, 207, 255, 0.45) 0deg 1deg,
-        transparent 1deg 6deg
-    );
-
-    -webkit-mask: radial-gradient(
-        transparent 67%,
-        black 68% 72%,
-        transparent 73%
-    );
-
-    mask: radial-gradient(
-        transparent 67%,
-        black 68% 72%,
-        transparent 73%
-    );
-}
-
-.reactor-frame {
-    position: absolute;
-    inset: 7%;
-
-    border: 1px solid rgba(0, 207, 255, 0.12);
-    border-radius: 50%;
-
-    box-shadow:
-        inset 0 0 20px rgba(0, 140, 255, 0.06);
-}
-
-.circle {
-    position: absolute;
-
-    border: 2px solid transparent;
-    border-radius: 50%;
-
-    will-change: transform;
-}
-
-.circle.outer {
-    width: 88%;
-    height: 88%;
-
-    border-top-color: var(--blue);
-    border-bottom-color: var(--cyan);
-
-    animation: rotate 5s linear infinite;
-}
-
-.circle.middle {
-    width: 69%;
-    height: 69%;
-
-    border-left-color: var(--cyan);
-    border-right-color: var(--blue);
-
-    animation: rotate 3s linear infinite reverse;
-}
-
-.circle.inner {
-    width: 49%;
-    height: 49%;
-
-    border-top-color: var(--cyan);
-    border-bottom-color: var(--blue);
-
-    animation: rotate 2s linear infinite;
-}
-
-.core {
-    width: 27%;
-    height: 27%;
-
-    border-radius: 50%;
-
-    background: radial-gradient(
-        circle,
-        #a0faff 0%,
-        #00cfff 55%,
-        #008cff 100%
-    );
-
-    box-shadow:
-        0 0 15px var(--cyan),
-        0 0 35px var(--blue),
-        0 0 60px rgba(0, 140, 255, 0.5);
-}
-
-@keyframes rotate {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes pulse {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-
-    50% {
-        transform: scale(1.12);
-        opacity: 0.65;
-    }
-}
-
-/* ========================================
-   REACTOR STATES
-   ======================================== */
-
-body[data-state="standby"] .reactor {
-    opacity: 0.4;
-}
-
-body[data-state="standby"] .circle {
-    animation-play-state: paused;
-}
-
-body[data-state="startup"] .core {
-    animation: pulse 1.2s infinite;
-}
-
-body[data-state="startup"] .outer {
-    animation-duration: 2s;
-}
-
-body[data-state="startup"] .middle {
-    animation-duration: 1.5s;
-}
-
-body[data-state="startup"] .inner {
-    animation-duration: 1s;
-}
-
-body[data-state="listening"] .core,
-body[data-state="conversation"] .core {
-    animation: pulse 0.8s infinite;
-}
-
-body[data-state="thinking"] .outer {
-    animation-duration: 1.5s;
-}
-
-body[data-state="thinking"] .middle {
-    animation-duration: 1s;
-}
-
-body[data-state="thinking"] .inner {
-    animation-duration: 0.8s;
-}
-
-body[data-state="thinking"] .core {
-    animation: pulse 0.7s infinite;
-}
-
-body[data-state="speaking"] .core {
-    animation: pulse 0.9s infinite;
-}
-
-/* ========================================
-   GREETING
-   ======================================== */
-
-#greeting {
-    color: #ffffff;
-    font-size: clamp(19px, 5.5vw, 27px);
-    line-height: 1.2;
-}
-
-/* ========================================
-   SCROLLABLE AI RESPONSE
-   ======================================== */
-
-.response-area {
-    width: 100%;
-    max-width: 440px;
-}
-
-.response-scroll {
-    width: 100%;
-
-    min-height: 38px;
-    max-height: clamp(70px, 15dvh, 130px);
-
-    padding: 4px 8px;
-
-    overflow-y: auto;
-    overflow-x: hidden;
-
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #24647b transparent;
-
-    -webkit-overflow-scrolling: touch;
-}
-
-.response-scroll::-webkit-scrollbar {
-    width: 3px;
-}
-
-.response-scroll::-webkit-scrollbar-thumb {
-    background: #24647b;
-    border-radius: 5px;
-}
-
-#response {
-    color: var(--light);
-
-    font-size: 13px;
-    line-height: 1.6;
-
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-#response.typing::after {
-    content: "|";
-    color: var(--cyan);
-    animation: cursorBlink 0.7s infinite;
-}
-
-@keyframes cursorBlink {
-    50% {
-        opacity: 0;
-    }
-}
-
-/* ========================================
-   COMPACT LIVE SPEECH TRANSCRIPT
-   ======================================== */
-
-#speechDebug {
-    width: 100%;
-    margin: 7px auto 0;
-    padding: 7px 10px;
-
-    background: rgba(0, 207, 255, 0.035);
-
-    border: 1px solid #24647b;
-    border-radius: 8px;
-
-    font-family: monospace;
-    text-align: left;
-}
-
-.debug-header {
-    color: var(--cyan);
-
-    font-size: 8px;
-    letter-spacing: 1.3px;
-
-    margin-bottom: 4px;
-}
-
-#liveTranscript {
-    color: var(--light);
+    color: #80dfff;
 
     font-size: 10px;
-    line-height: 1.4;
+    letter-spacing: 2px;
 
-    max-height: 30px;
-    overflow-y: auto;
-    overflow-wrap: anywhere;
+    box-shadow: 0 0 8px rgba(0, 207, 255, 0.15);
 }
 
-#detectionStatus {
-    margin-top: 4px;
-
-    color: var(--muted);
-
-    font-size: 7px;
-    letter-spacing: 0.7px;
+#memoryBtn:active {
+    background: rgba(0, 207, 255, 0.15);
 }
 
-#speechDebug[data-result="matched"] {
-    border-color: var(--cyan);
-}
+/* MEMORY NOTIFICATION */
 
-#speechDebug[data-result="matched"]
-#detectionStatus {
-    color: var(--cyan);
-}
-
-#speechDebug[data-result="error"]
-#detectionStatus {
-    color: #ff7777;
-}
-
-/* ========================================
-   VISUAL FEEDBACK
-   ======================================== */
-
-.visual-feedback {
-    min-height: 20px;
-    margin-top: 5px;
-
+#memoryNotification {
     display: flex;
     align-items: center;
     justify-content: center;
-}
 
-/* LOADING DOTS */
-
-#loader {
-    display: none;
-    align-items: center;
-    gap: 6px;
-}
-
-#loader span {
-    width: 5px;
-    height: 5px;
-
-    border-radius: 50%;
-    background: var(--cyan);
-
-    box-shadow: 0 0 8px var(--cyan);
-
-    animation: loadingDots 1.2s infinite;
-}
-
-#loader span:nth-child(2) {
-    animation-delay: 0.2s;
-}
-
-#loader span:nth-child(3) {
-    animation-delay: 0.4s;
-}
-
-body[data-state="startup"] #loader,
-body[data-state="thinking"] #loader {
-    display: flex;
-}
-
-@keyframes loadingDots {
-    0%, 80%, 100% {
-        opacity: 0.3;
-        transform: scale(0.8);
-    }
-
-    40% {
-        opacity: 1;
-        transform: scale(1.3);
-    }
-}
-
-/* ========================================
-   MINI EQUALIZER
-   ======================================== */
-
-#equalizer {
-    display: none;
-
-    width: 111px;
-    height: 18px;
-
-    align-items: center;
-    justify-content: center;
-
-    gap: 3px;
-}
-
-.eq-bar {
-    flex: 0 0 3px;
-
-    height: 18px;
-    border-radius: 2px;
-
-    background: var(--cyan);
-    box-shadow: 0 0 5px var(--cyan);
-
-    transform: scaleY(0.15);
-
-    animation: equalizer
-        var(--speed, 0.5s)
-        ease-in-out infinite alternate;
-
-    animation-delay: var(--delay, 0s);
-}
-
-body[data-state="speaking"] #equalizer {
-    display: flex;
-}
-
-@keyframes equalizer {
-    from {
-        transform: scaleY(0.15);
-    }
-
-    to {
-        transform: scaleY(var(--level, 0.8));
-    }
-}
-
-/* ========================================
-   WAKE WORD INDICATOR
-   ======================================== */
-
-#wakeIndicator {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     gap: 7px;
+    margin: 7px auto;
 
-    color: var(--light);
+    color: #00cfff;
 
     font-family: monospace;
-    font-size: 8px;
+    font-size: 9px;
     letter-spacing: 1px;
+
+    animation: memoryAppear 0.3s ease;
 }
 
-.wake-dot,
-.conversation-dot {
-    width: 7px;
-    height: 7px;
+.memory-dot {
+    width: 6px;
+    height: 6px;
 
     border-radius: 50%;
+    background: #00cfff;
 
-    background: var(--cyan);
-    box-shadow: 0 0 10px var(--cyan);
+    box-shadow: 0 0 10px #00cfff;
 
     animation: pulse 1.5s infinite;
 }
 
-/* ========================================
-   CONTINUOUS CONVERSATION PANEL
-   ======================================== */
+@keyframes memoryAppear {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
 
-#conversationPanel {
-    width: 100%;
-    max-width: 280px;
-
-    margin: 5px auto 0;
-    padding: 5px 0;
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.conversation-header {
+/* ========================================
+   MEMORY DATABASE MODAL
+   ======================================== */
+
+#memoryModal {
+    position: fixed;
+    inset: 0;
+
+    width: min(92%, 450px);
+    max-height: 90vh;
+    max-height: 90dvh;
+
+    margin: auto;
+    padding: 0;
+
+    border: 1px solid #00cfff;
+    border-radius: 16px;
+
+    background: #030914;
+    color: #80dfff;
+
+    box-shadow:
+        0 0 25px rgba(0, 207, 255, 0.25),
+        inset 0 0 25px rgba(0, 207, 255, 0.04);
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: #24647b #030914;
+}
+
+#memoryModal::backdrop {
+    background: rgba(0, 5, 15, 0.85);
+    backdrop-filter: blur(6px);
+}
+
+#memoryModal[open] {
+    animation: memoryAppear 0.25s ease;
+}
+
+.memory-modal-content {
+    padding: 18px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    font-family: Arial, sans-serif;
+}
+
+/* MODAL HEADER */
+
+.memory-modal-header {
     display: flex;
     align-items: center;
-    justify-content: center;
-
-    gap: 7px;
-
-    color: var(--cyan);
-
-    font-family: monospace;
-    font-size: 9px;
-    letter-spacing: 1px;
-}
-
-.conversation-track {
-    width: 100%;
-    height: 3px;
-
-    margin-top: 7px;
-
-    border-radius: 5px;
-    background: #12394b;
-
-    overflow: hidden;
-}
-
-#conversationFill {
-    width: 100%;
-    height: 100%;
-
-    background: linear-gradient(
-        90deg,
-        var(--blue),
-        var(--cyan)
-    );
-
-    border-radius: 5px;
-
-    box-shadow: 0 0 8px var(--cyan);
-
-    transition: width 0.2s linear;
-}
-
-#conversationTimer {
-    margin-top: 5px;
-
-    color: var(--muted);
-
-    font-family: monospace;
-    font-size: 8px;
-}
-
-body[data-conversation="on"] .status {
-    box-shadow:
-        0 0 14px rgba(0, 207, 255, 0.6),
-        inset 0 0 12px rgba(0, 207, 255, 0.12);
-}
-
-/* ========================================
-   STARTUP PROGRESS
-   ======================================== */
-
-#startupProgress {
-    width: 100%;
-    max-width: 280px;
-
-    margin: 7px auto 0;
-}
-
-.progress-label {
-    display: flex;
     justify-content: space-between;
 
-    color: var(--light);
+    gap: 10px;
+    padding-bottom: 12px;
 
-    font-family: monospace;
-    font-size: 9px;
-    letter-spacing: 1px;
+    border-bottom: 1px solid #19465c;
 }
 
-.progress-track {
-    width: 100%;
-    height: 4px;
+#memoryTitle {
+    color: #00cfff;
 
-    margin-top: 6px;
+    font-size: 16px;
+    letter-spacing: 2px;
 
-    background: #12394b;
-    border-radius: 5px;
-
-    overflow: hidden;
+    text-shadow: 0 0 10px rgba(0, 207, 255, 0.4);
 }
 
-#progressFill {
-    width: 0%;
-    height: 100%;
+#closeMemoryBtn {
+    width: 32px;
+    height: 32px;
 
-    border-radius: 5px;
+    flex-shrink: 0;
 
-    background: linear-gradient(
-        90deg,
-        var(--blue),
-        var(--cyan)
-    );
+    border: 1px solid #24647b;
+    border-radius: 8px;
 
-    transition: width 0.2s linear;
+    background: transparent;
+    color: #80dfff;
+
+    font-size: 24px;
+    cursor: pointer;
 }
 
 /* ========================================
-   CONTROL BUTTONS
+   MEMORY STATISTICS
    ======================================== */
 
-.controls {
-    width: 100%;
+.memory-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.memory-stat {
+    min-width: 0;
+    padding: 15px 8px;
 
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 7px;
 
+    border: 1px solid #24647b;
+    border-radius: 10px;
+
+    background: rgba(0, 207, 255, 0.035);
+}
+
+.memory-stat span {
+    color: #80dfff;
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.memory-stat strong {
+    color: #00cfff;
+
+    font-size: 30px;
+    font-weight: 400;
+
+    text-shadow: 0 0 12px rgba(0, 207, 255, 0.5);
+}
+
+.memory-stat small {
+    color: #508ba2;
+
+    font-size: 8px;
+    letter-spacing: 2px;
+}
+
+/* ========================================
+   MEMORY CAPACITY
+   ======================================== */
+
+.memory-capacity {
+    width: 100%;
+}
+
+.memory-capacity-label {
+    display: flex;
+    justify-content: space-between;
+
+    gap: 10px;
+    margin-bottom: 8px;
+
+    color: #80dfff;
+
+    font-family: monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.memory-capacity-track {
+    width: 100%;
+    height: 5px;
+
+    background: #12394b;
+
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#memoryCapacityFill {
+    width: 0%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        #008cff,
+        #00cfff
+    );
+
+    border-radius: 10px;
+
+    box-shadow: 0 0 8px #00cfff;
+
+    transition: width 0.3s ease;
+}
+
+/* ========================================
+   PERSONAL MEMORY LIST
+   ======================================== */
+
+.memory-section-title {
+    color: #80dfff;
+
+    font-family: monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.memory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    max-height: 210px;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: #24647b transparent;
+}
+
+.memory-empty {
+    padding: 20px 10px;
+
+    border: 1px dashed #24647b;
+    border-radius: 8px;
+
+    color: #508ba2;
+
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.memory-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+    padding: 12px;
+
+    border: 1px solid #19465c;
+    border-radius: 8px;
+
+    background: #081827;
+}
+
+.memory-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.memory-item-text {
+    color: #80dfff;
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+.memory-item-meta {
+    margin-top: 6px;
+
+    color: #508ba2;
+
+    font-family: monospace;
+    font-size: 8px;
+    letter-spacing: 0.5px;
+}
+
+.memory-delete-btn {
+    flex-shrink: 0;
+
+    min-width: 32px;
+    min-height: 32px;
+
+    border: 1px solid #663b46;
+    border-radius: 6px;
+
+    background: rgba(255, 70, 70, 0.04);
+    color: #ff7777;
+
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.memory-delete-btn:active {
+    background: rgba(255, 70, 70, 0.2);
+}
+
+/* ========================================
+   ADD PERSONAL MEMORY
+   ======================================== */
+
+#memoryForm {
+    display: flex;
+    flex-direction: column;
     gap: 10px;
 }
 
-.controls button {
-    width: min(300px, 92%);
+#memoryForm label {
+    color: #80dfff;
 
-    min-height: 40px;
+    font-family: monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
 
-    padding: 10px 15px;
+#memoryInput {
+    width: 100%;
+    min-height: 42px;
 
-    border: 1.5px solid var(--cyan);
-    border-radius: 30px;
+    padding: 12px;
 
-    background: rgba(0, 207, 255, 0.035);
+    border: 1px solid #24647b;
+    border-radius: 8px;
 
-    color: var(--cyan);
+    background: #081827;
+    color: #80dfff;
+
+    font-size: 16px;
+    outline: none;
+}
+
+#memoryInput::placeholder {
+    color: #508ba2;
+    font-size: 12px;
+}
+
+#memoryInput:focus {
+    border-color: #00cfff;
+
+    box-shadow: 0 0 8px rgba(0, 207, 255, 0.2);
+}
+
+#saveMemoryBtn {
+    width: 100%;
+    min-height: 38px;
+
+    padding: 10px;
+
+    border: 1px solid #00cfff;
+    border-radius: 25px;
+
+    background: rgba(0, 207, 255, 0.06);
+    color: #00cfff;
 
     font-size: 11px;
-    font-weight: 700;
+    font-weight: bold;
     letter-spacing: 2px;
 
     cursor: pointer;
 
-    box-shadow:
-        0 0 10px rgba(0, 207, 255, 0.45),
-        inset 0 0 8px rgba(0, 207, 255, 0.08);
-
-    transition:
-        background 0.2s,
-        box-shadow 0.2s,
-        transform 0.2s;
+    box-shadow: 0 0 10px rgba(0, 207, 255, 0.15);
 }
 
-.controls button:active:not(:disabled) {
-    transform: scale(0.97);
-
+#saveMemoryBtn:active {
     background: rgba(0, 207, 255, 0.2);
 }
 
-button:focus-visible,
-.response-scroll:focus-visible {
-    outline: 2px solid var(--light);
-    outline-offset: 3px;
-}
-
-.controls button:disabled {
-    color: #508ba2;
-    border-color: #24647b;
-
-    box-shadow: none;
-
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-body[data-wake="on"] #wakeBtn {
-    background: rgba(0, 207, 255, 0.12);
-
-    box-shadow:
-        0 0 14px rgba(0, 207, 255, 0.5);
-}
-
-body[data-state="listening"] #micBtn,
-body[data-conversation="on"] #micBtn {
-    background: rgba(0, 207, 255, 0.12);
-}
-
-#wakeHint {
-    max-width: 300px;
-
-    color: var(--muted);
-
-    font-size: 9px;
-    line-height: 1.4;
-    letter-spacing: 0.3px;
-}
-
 /* ========================================
-   FOOTER
+   MEMORY MANAGEMENT
    ======================================== */
 
-footer {
-    width: 100%;
+.memory-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
 
-    color: var(--muted);
+.memory-actions button {
+    width: 100%;
+    min-height: 35px;
+
+    padding: 10px;
+
+    border: 1px solid #24647b;
+    border-radius: 25px;
+
+    background: transparent;
+    color: #80dfff;
+
+    font-size: 9px;
+    letter-spacing: 1px;
+
+    cursor: pointer;
+}
+
+#clearPersonalBtn {
+    border-color: #a34d4d;
+    color: #ff7777;
+}
+
+#clearPersonalBtn:active {
+    background: rgba(255, 70, 70, 0.1);
+}
+
+#memoryFeedback {
+    color: #00cfff;
+
+    font-size: 11px;
+    line-height: 1.5;
+
+    text-align: center;
+}
+
+#memoryFeedback:empty {
+    display: none;
+}
+
+#memoryFeedback[data-result="error"] {
+    color: #ff7777;
+}
+
+/* MEMORY PRIVACY */
+
+.memory-privacy {
+    padding: 10px;
+
+    border: 1px solid #19465c;
+    border-radius: 8px;
+
+    background: rgba(0, 207, 255, 0.025);
+    color: #80dfff;
+
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.memory-footer {
+    padding-top: 10px;
+
+    border-top: 1px solid #19465c;
+
+    color: #508ba2;
 
     font-family: monospace;
     font-size: 8px;
-    line-height: 1.9;
-    letter-spacing: 2px;
-}
+    letter-spacing: 1px;
 
-.footer-line {
-    width: 75%;
-    height: 1px;
-
-    margin: 0 auto 8px;
-
-    background: linear-gradient(
-        90deg,
-        transparent,
-        #24647b,
-        transparent
-    );
-}
-
-#clock {
-    color: var(--light);
-
-    font-size: 14px;
-    letter-spacing: 3px;
-    font-variant-numeric: tabular-nums;
-
-    margin-bottom: 4px;
+    text-align: center;
 }
 
 /* ========================================
-   MOBILE COMPACT MODE
+   MOBILE OPTIMIZATION
    ======================================== */
 
 @media (max-height: 850px) {
-
-    .container {
-        gap: 10px;
-        padding: 9px 14px 10px;
-    }
-
-    main {
-        gap: 10px;
-    }
-
-    .reactor {
-        max-width: 190px;
-    }
-
-    header h1 {
-        font-size: clamp(28px, 8vw, 38px);
-    }
-
-    header p {
-        margin-top: 7px;
-        font-size: 7px;
-    }
-
-    .controls {
-        gap: 8px;
-    }
-
-    .controls button {
-        min-height: 37px;
-        padding: 9px 12px;
-    }
-
-    .response-scroll {
-        max-height: 95px;
-    }
-
-    #response {
-        font-size: 12px;
-    }
-}
-
-@media (max-height: 700px) {
-
-    .container {
-        gap: 7px;
-    }
-
-    main {
-        gap: 8px;
-    }
-
-    .reactor {
-        max-width: 155px;
-    }
 
     .hud-panel {
         gap: 6px;
     }
 
-    .response-scroll {
-        max-height: 75px;
+    .hud-item {
+        gap: 3px;
     }
 
-    .status {
-        padding: 8px 18px;
-        font-size: 10px;
+    .controls {
+        gap: 7px;
     }
 
-    #greeting {
-        font-size: 20px;
-    }
-
-    .controls button {
-        min-height: 34px;
-        font-size: 10px;
-    }
-
-    footer {
-        font-size: 7px;
-    }
-}
-
-@media (min-width: 700px) {
-
-    .container {
-        padding: 20px;
+    #memoryBtn {
+        min-height: 30px;
+        padding: 7px 10px;
+        font-size: 9px;
     }
 
     .reactor {
-        max-width: 250px;
+        max-width: 180px;
+    }
+}
+
+@media (max-height: 700px) {
+
+    .reactor {
+        max-width: 145px;
     }
 
-    #response {
-        font-size: 14px;
+    .hud-panel {
+        gap: 4px;
+    }
+
+    .memory-modal-content {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .memory-list {
+        max-height: 150px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    #memoryTitle {
+        font-size: 13px;
+    }
+
+    .memory-modal-content {
+        padding: 12px;
+    }
+
+    .memory-stat strong {
+        font-size: 25px;
+    }
+
+    .hud-item span {
+        letter-spacing: 0.5px;
     }
 }
 
 /* ========================================
-   REDUCED MOTION ACCESSIBILITY
-   ======================================== */
-
-@media (prefers-reduced-motion: reduce) {
-
-    *,
-    *::before,
-    *::after {
-        animation: none !important;
-        transition: none !important;
-    }
-
-    .eq-bar {
-        transform: scaleY(0.5);
-    }
-}
-
-/* ========================================
-   END JARVIS V1.8.0
+   END JARVIS V1.9.0 MEMORY DESIGN
    ======================================== */
