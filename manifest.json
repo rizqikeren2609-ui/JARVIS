@@ -1,0 +1,33 @@
+
+{
+    "id": "/JARVIS/",
+    "name": "J.A.R.V.I.S Personal AI",
+    "short_name": "JARVIS",
+    "description": "Just A Rather Very Intelligent System - Personal AI Assistant",
+    "version": "2.0.0",
+    "start_url": "/JARVIS/",
+    "scope": "/JARVIS/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#030914",
+    "theme_color": "#030914",
+    "lang": "en-GB",
+    "categories": [
+        "productivity",
+        "utilities"
+    ],
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}
